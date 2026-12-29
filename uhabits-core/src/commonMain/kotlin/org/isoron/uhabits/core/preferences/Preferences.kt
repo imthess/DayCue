@@ -92,7 +92,7 @@ open class Preferences(private val storage: Storage) {
         }
 
     open var showArchived: Boolean
-        get() = storage.getBoolean("pref_show_archived", false)
+        get() = false
         set(showArchived) {
             storage.putBoolean("pref_show_archived", showArchived)
         }

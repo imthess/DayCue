@@ -57,6 +57,7 @@ constructor(
     override fun applyDarkTheme() {
         currentTheme = DarkTheme()
         context.setTheme(R.style.AppBaseThemeDark)
+        applyFont()
         (context as Activity).window.navigationBarColor =
             ContextCompat.getColor(context, R.color.grey_900)
     }
@@ -64,11 +65,13 @@ constructor(
     override fun applyLightTheme() {
         currentTheme = LightTheme()
         context.setTheme(R.style.AppBaseTheme)
+        applyFont()
     }
 
     override fun applyPureBlackTheme() {
         currentTheme = PureBlackTheme()
         context.setTheme(R.style.AppBaseThemeDark_PureBlack)
+        applyFont()
         (context as Activity).window.navigationBarColor =
             ContextCompat.getColor(context, R.color.black)
     }
@@ -82,5 +85,17 @@ constructor(
         } else {
             context.setTheme(R.style.BaseDialog)
         }
+    }
+
+    private fun applyFont() {
+        val style = when (androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getString("pref_font", "")) {
+            "serif" -> R.style.Font_serif
+            "mono" -> R.style.Font_mono
+            "condensed" -> R.style.Font_condensed
+            "rounded" -> R.style.Font_rounded
+            "light" -> R.style.Font_light
+            else -> return
+        }
+        context.theme.applyStyle(style, true)
     }
 }

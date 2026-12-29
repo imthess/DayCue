@@ -54,6 +54,8 @@ import org.isoron.uhabits.utils.dim
 import org.isoron.uhabits.utils.dp
 import org.isoron.uhabits.utils.setupToolbar
 import org.isoron.uhabits.utils.sres
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import kotlin.math.max
 import kotlin.math.min
 
@@ -81,7 +83,30 @@ class ListHabitsRootView(
     val hintView: HintView
     val header = HeaderView(context, preferences, midnightTimer)
 
+    private var downX = 0f
+    private var downY = 0f
+    private var down: MotionEvent? = null
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            downX = ev.x
+            downY = ev.y
+            down?.recycle()
+            down = MotionEvent.obtain(ev)
+            return false
+        }
+        val daysLeft = width - listView.checkmarkCount * dim(R.dimen.checkmarkWidth)
+        val dx = kotlin.math.abs(ev.x - downX)
+        val swipe = ev.actionMasked == MotionEvent.ACTION_MOVE && downX >= daysLeft && downY > header.top &&
+            dx > ViewConfiguration.get(context).scaledTouchSlop && dx > kotlin.math.abs(ev.y - downY)
+        if (swipe) down?.let { header.onTouchEvent(it) }
+        return swipe
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean = header.onTouchEvent(event)
+
     init {
+        header.id = R.id.daysHeader
         val hints = resources.getStringArray(R.array.hints)
         hintView = HintView(context, hintPresenterFactory.create(hints))
 

@@ -22,6 +22,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:context=".MainActivity">
 
+    <item android:id="@+id/actionToday" android:title="Today" android:icon="@drawable/ic_today" android:orderInCategory="1" app:showAsAction="always"/>
     <item
         android:id="@+id/actionSearchContainer"
         android:title="@string/search"

@@ -62,6 +62,14 @@ abstract class Theme {
             17 -> Color(0x424242)
             18 -> Color(0x757575)
             19 -> Color(0x9E9E9E)
+            20 -> Color(0xC62828)
+            21 -> Color(0x00695C)
+            22 -> Color(0x4527A0)
+            23 -> Color(0xAD1457)
+            24 -> Color(0x2E7D32)
+            25 -> Color(0x0277BD)
+            26 -> Color(0x827717)
+            27 -> Color(0xBF360C)
             else -> Color(0x000000)
         }
     }
@@ -109,6 +117,14 @@ open class DarkTheme : Theme() {
             17 -> Color(0xF5F5F5)
             18 -> Color(0xE0E0E0)
             19 -> Color(0x9E9E9E)
+            20 -> Color(0xFF5252)
+            21 -> Color(0x1DE9B6)
+            22 -> Color(0x7C4DFF)
+            23 -> Color(0xFF4081)
+            24 -> Color(0x76FF03)
+            25 -> Color(0x40C4FF)
+            26 -> Color(0xEEFF41)
+            27 -> Color(0xFF6E40)
             else -> Color(0xFFFFFF)
         }
     }
@@ -148,6 +164,14 @@ class WidgetTheme : LightTheme() {
             17 -> Color(0x757575)
             18 -> Color(0x757575)
             19 -> Color(0x9E9E9E)
+            20 -> Color(0xC62828)
+            21 -> Color(0x00695C)
+            22 -> Color(0x4527A0)
+            23 -> Color(0xAD1457)
+            24 -> Color(0x2E7D32)
+            25 -> Color(0x0277BD)
+            26 -> Color(0x827717)
+            27 -> Color(0xBF360C)
             else -> Color(0x000000)
         }
     }

@@ -25,15 +25,12 @@ import android.content.res.Resources
 import android.os.Bundle
 import android.text.Html
 import android.text.Spanned
-import android.text.format.DateFormat
 import android.view.View
 import android.widget.ArrayAdapter
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.DialogFragment
-import com.android.datetimepicker.time.RadialPickerLayout
-import com.android.datetimepicker.time.TimePickerDialog
 import org.isoron.platform.gui.toInt
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
@@ -216,28 +213,12 @@ class EditHabitActivity : AppCompatActivity() {
         binding.reminderTimePicker.setOnClickListener {
             val currentHour = if (reminderHour >= 0) reminderHour else 8
             val currentMin = if (reminderMin >= 0) reminderMin else 0
-            val is24HourMode = DateFormat.is24HourFormat(this)
-            val dialog = TimePickerDialog.newInstance(
-                object : TimePickerDialog.OnTimeSetListener {
-                    override fun onTimeSet(view: RadialPickerLayout?, hourOfDay: Int, minute: Int) {
-                        reminderHour = hourOfDay
-                        reminderMin = minute
-                        populateReminder()
-                    }
-
-                    override fun onTimeCleared(view: RadialPickerLayout?) {
-                        reminderHour = -1
-                        reminderMin = -1
-                        reminderDays = WeekdayList.EVERY_DAY
-                        populateReminder()
-                    }
-                },
-                currentHour,
-                currentMin,
-                is24HourMode,
-                androidColor
-            )
-            dialog.dismissCurrentAndShow(supportFragmentManager, "timePicker")
+            showWheelTimePicker(this, currentHour, currentMin) { h, m ->
+                reminderHour = h
+                reminderMin = m
+                if (h < 0) reminderDays = WeekdayList.EVERY_DAY
+                populateReminder()
+            }
         }
 
         binding.reminderDatePicker.setOnClickListener {

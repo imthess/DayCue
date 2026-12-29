@@ -40,7 +40,7 @@ class ColorPickerDialogFactory(@param:ActivityContext private val context: Conte
             R.string.color_picker_default_title,
             res.getPalette(),
             androidColor,
-            4,
+            5,
             SIZE_SMALL
         )
         return dialog

@@ -61,6 +61,7 @@ class ListHabitsMenu(
         val hideArchivedItem = menu.findItem(R.id.actionHideArchived)
         val hideCompletedItem = menu.findItem(R.id.actionHideCompleted)
         nightModeItem.isChecked = themeSwitcher.isNightMode
+        hideArchivedItem.isVisible = false
         hideArchivedItem.isChecked = !preferences.showArchived
         hideCompletedItem.isChecked = !preferences.showCompleted
         if (preferences.areQuestionMarksEnabled || preferences.isSkipEnabled) {
@@ -135,6 +136,11 @@ class ListHabitsMenu(
 
             R.id.actionAbout -> {
                 behavior.onViewAbout()
+                return true
+            }
+
+            R.id.actionToday -> {
+                activity.findViewById<org.isoron.uhabits.activities.habits.list.views.HeaderView>(R.id.daysHeader).reset()
                 return true
             }
 

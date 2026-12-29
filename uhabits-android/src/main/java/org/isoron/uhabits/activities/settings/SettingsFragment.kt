@@ -85,6 +85,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         addPreferencesFromResource(R.xml.preferences)
+        addDayCueSettings()
         val appContext = requireContext().applicationContext
         if (appContext is HabitsApplication) {
             prefs = appContext.component.preferences
@@ -99,6 +100,37 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
     override fun onCreatePreferences(bundle: Bundle?, s: String?) {
         // NOP
+    }
+
+    private fun addDayCueSettings() {
+        val context = requireContext()
+        preferenceScreen.addPreference(androidx.preference.ListPreference(context).apply {
+            key = "pref_font"
+            title = "Font"
+            entries = arrayOf("Default", "Serif", "Monospace", "Condensed", "Casual", "Light")
+            entryValues = arrayOf("", "serif", "mono", "condensed", "rounded", "light")
+            setDefaultValue("")
+            summary = "Restart the app to apply everywhere"
+        })
+        preferenceScreen.addPreference(androidx.preference.Preference(context).apply {
+            title = "Completed habits"
+            summary = "Tap one to continue it"
+            setOnPreferenceClickListener {
+                val component = (context.applicationContext as org.isoron.uhabits.HabitsApplication).component
+                val done = component.habitList.toList().filter { it.isArchived }
+                val names = done.map { it.name }.toTypedArray()
+                val dialog = androidx.appcompat.app.AlertDialog.Builder(context).setTitle("Completed habits")
+                    .setNegativeButton("Close", null)
+                if (done.isEmpty()) dialog.setMessage("None yet")
+                else dialog.setItems(names) { _, i ->
+                    component.commandRunner.run(
+                        org.isoron.uhabits.core.commands.UnarchiveHabitsCommand(component.habitList, listOf(done[i]))
+                    )
+                }
+                dialog.show()
+                true
+            }
+        })
     }
 
     override fun onPause() {
