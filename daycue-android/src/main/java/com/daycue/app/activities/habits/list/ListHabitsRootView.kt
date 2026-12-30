@@ -150,7 +150,7 @@ class ListHabitsRootView(
             header.reset()
             listView.smoothScrollToPosition(0)
         }
-        item(R.drawable.nav_calendar, "Calendar") { Toast.makeText(context, "Calendar is coming soon", Toast.LENGTH_SHORT).show() }
+        item(R.drawable.nav_calendar, "Tasks") { context.startActivity(Intent(context, com.daycue.app.activities.tasks.TasksActivity::class.java)) }
         item(R.drawable.nav_settings, "Settings") { context.startActivity(Intent(context, SettingsActivity::class.java)) }
     }
 
