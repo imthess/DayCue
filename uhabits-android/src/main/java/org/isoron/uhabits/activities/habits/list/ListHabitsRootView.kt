@@ -57,6 +57,20 @@ import org.isoron.uhabits.utils.sres
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import kotlin.math.max
+import android.content.Intent
+import android.view.Gravity
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.preference.PreferenceManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import org.isoron.uhabits.activities.px
+import org.isoron.uhabits.activities.rounded
+import org.isoron.uhabits.activities.showCompletedHabits
+import org.isoron.uhabits.activities.settings.SettingsActivity
 import kotlin.math.min
 
 const val MAX_CHECKMARK_COUNT = 60
@@ -105,8 +119,38 @@ class ListHabitsRootView(
 
     override fun onTouchEvent(event: MotionEvent): Boolean = header.onTouchEvent(event)
 
+    private val dateLabel = TextView(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        textSize = 16f
+    }
+
+    private fun showDate() {
+        val format = PreferenceManager.getDefaultSharedPreferences(context).getString("pref_date_format", "EEE, d MMM")!!
+        dateLabel.text = if (format.isEmpty()) "" else SimpleDateFormat(format, Locale.getDefault()).format(Date())
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) showDate()
+    }
+
+    private fun bottomBar() = LinearLayout(context).apply {
+        background = context.rounded(0xEE1C2428.toInt(), 32)
+        elevation = context.px(8).toFloat()
+        setPadding(context.px(8), context.px(8), context.px(8), context.px(8))
+        fun item(icon: Int, label: String, click: () -> Unit) = addView(ImageButton(context).apply {
+            setImageResource(icon)
+            contentDescription = label
+            background = null
+            setOnClickListener { click() }
+        }, LinearLayout.LayoutParams(context.px(68), -1))
+        item(R.drawable.nav_done, "Completed") { showCompletedHabits(context) }
+        item(R.drawable.nav_calendar, "Calendar") { Toast.makeText(context, "Calendar is coming soon", Toast.LENGTH_SHORT).show() }
+        item(R.drawable.nav_settings, "Settings") { context.startActivity(Intent(context, SettingsActivity::class.java)) }
+    }
+
     init {
-        header.id = R.id.daysHeader
+        header.tag = "daysHeader"
         val hints = resources.getStringArray(R.array.hints)
         hintView = HintView(context, hintPresenterFactory.create(hints))
 
@@ -129,7 +173,17 @@ class ListHabitsRootView(
             displayHomeAsUpEnabled = false,
             theme = currentTheme()
         )
+        rootView.addView(dateLabel, RelativeLayout.LayoutParams(-2, 0).apply {
+            addRule(RelativeLayout.ALIGN_TOP, header.id)
+            addRule(RelativeLayout.ALIGN_BOTTOM, header.id)
+            leftMargin = context.px(16)
+        })
         addView(rootView, MATCH_PARENT, MATCH_PARENT)
+        listView.clipToPadding = false
+        listView.setPadding(0, 0, 0, context.px(88))
+        addView(bottomBar(), LayoutParams(-2, context.px(64), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = context.px(16)
+        })
         listAdapter.setListView(listView)
     }
 

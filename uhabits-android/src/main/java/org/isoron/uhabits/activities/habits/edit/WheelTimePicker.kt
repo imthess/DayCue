@@ -6,11 +6,11 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.NumberPicker
 import android.widget.Switch
-import androidx.appcompat.app.AlertDialog
 import androidx.preference.PreferenceManager
 
-fun showWheelTimePicker(context: Context, hour: Int, minute: Int, onPick: (Int, Int) -> Unit) {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+fun showWheelTimePicker(base: Context, hour: Int, minute: Int, onPick: (Int, Int) -> Unit) {
+    val context = org.isoron.uhabits.activities.darkContext(base)
+    val prefs = PreferenceManager.getDefaultSharedPreferences(base)
     fun wheel(from: Int, to: Int) = NumberPicker(context).apply {
         minValue = from
         maxValue = to
@@ -58,8 +58,9 @@ fun showWheelTimePicker(context: Context, hour: Int, minute: Int, onPick: (Int, 
         addView(row)
         addView(mode)
     }
-    AlertDialog.Builder(context).setTitle("Set reminder").setView(layout)
-        .setPositiveButton("Done") { _, _ -> onPick(read(), minutes.value) }
-        .setNeutralButton("Clear") { _, _ -> onPick(-1, -1) }
-        .setNegativeButton("Cancel", null).show()
+    org.isoron.uhabits.activities.popup(context, "Reminder", layout, listOf(
+        "Clear" to { onPick(-1, -1) },
+        "Cancel" to {},
+        "Done" to { onPick(read(), minutes.value) }
+    ))
 }

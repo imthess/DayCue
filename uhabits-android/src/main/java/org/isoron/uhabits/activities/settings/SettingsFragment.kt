@@ -116,20 +116,17 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             title = "Completed habits"
             summary = "Tap one to continue it"
             setOnPreferenceClickListener {
-                val component = (context.applicationContext as org.isoron.uhabits.HabitsApplication).component
-                val done = component.habitList.toList().filter { it.isArchived }
-                val names = done.map { it.name }.toTypedArray()
-                val dialog = androidx.appcompat.app.AlertDialog.Builder(context).setTitle("Completed habits")
-                    .setNegativeButton("Close", null)
-                if (done.isEmpty()) dialog.setMessage("None yet")
-                else dialog.setItems(names) { _, i ->
-                    component.commandRunner.run(
-                        org.isoron.uhabits.core.commands.UnarchiveHabitsCommand(component.habitList, listOf(done[i]))
-                    )
-                }
-                dialog.show()
+                org.isoron.uhabits.activities.showCompletedHabits(context)
                 true
             }
+        })
+        preferenceScreen.addPreference(androidx.preference.ListPreference(context).apply {
+            key = "pref_date_format"
+            title = "Date on home screen"
+            entries = arrayOf("Wed, 30 Dec", "Wednesday, 30 December", "30/12/2026", "Hidden")
+            entryValues = arrayOf("EEE, d MMM", "EEEE, d MMMM", "dd/MM/yyyy", "")
+            setDefaultValue("EEE, d MMM")
+            summary = "%s"
         })
     }
 

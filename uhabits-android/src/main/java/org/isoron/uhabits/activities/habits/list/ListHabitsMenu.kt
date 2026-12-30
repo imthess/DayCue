@@ -140,7 +140,7 @@ class ListHabitsMenu(
             }
 
             R.id.actionToday -> {
-                activity.findViewById<org.isoron.uhabits.activities.habits.list.views.HeaderView>(R.id.daysHeader).reset()
+                activity.window.decorView.findViewWithTag<org.isoron.uhabits.activities.habits.list.views.HeaderView>("daysHeader")?.reset()
                 return true
             }
 

@@ -21,6 +21,10 @@ package org.isoron.uhabits.core.models
 
 data class PaletteColor(val paletteIndex: Int) {
     fun toCsvColor(): String {
+        if (paletteIndex >= 28) {
+            val t = org.isoron.uhabits.core.ui.views.LightTheme().color(paletteIndex)
+            return "#" + listOf(t.red, t.green, t.blue).joinToString("") { (it * 255).toInt().toString(16).padStart(2, '0') }
+        }
         return arrayOf(
             "#D32F2F", //  0 red
             "#E64A19", //  1 deep orange

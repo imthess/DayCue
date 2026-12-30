@@ -39,6 +39,15 @@ class HabitTypeDialog : AppCompatDialogFragment() {
     ): View {
         val binding = SelectHabitTypeBinding.inflate(inflater, container, false)
 
+        listOf(binding.buttonYesNo, binding.buttonMeasurable).forEach {
+            val d = resources.displayMetrics.density
+            it.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF121212.toInt())
+                cornerRadius = 28 * d
+                setStroke((2 * d).toInt(), 0xFF1EF27A.toInt())
+            }
+        }
+
         binding.buttonYesNo.setOnClickListener {
             val intent = IntentFactory().startEditActivity(requireActivity(), HabitType.YES_NO.value)
             startActivity(intent)

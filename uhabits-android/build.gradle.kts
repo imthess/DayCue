@@ -51,8 +51,8 @@ android {
     }
 
     defaultConfig {
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 3
+        versionName = "0.0.3"
         minSdk = 28
         targetSdk = 36
         applicationId = "com.daycue.app"
