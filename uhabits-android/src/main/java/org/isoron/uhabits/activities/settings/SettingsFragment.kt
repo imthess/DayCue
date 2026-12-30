@@ -121,11 +121,11 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             }
         })
         preferenceScreen.addPreference(androidx.preference.ListPreference(context).apply {
-            key = "pref_date_format"
+            key = "pref_date_style"
             title = "Date on home screen"
-            entries = arrayOf("Wed, 30 Dec", "Wednesday, 30 December", "30/12/2026", "Hidden")
-            entryValues = arrayOf("EEE, d MMM", "EEEE, d MMMM", "dd/MM/yyyy", "")
-            setDefaultValue("EEE, d MMM")
+            entries = arrayOf("Wednesday / 30 December", "Wed, 30 Dec", "Wednesday / 30/12/2026", "Hidden")
+            entryValues = arrayOf("EEEE\nd MMMM", "EEE, d MMM", "EEEE\ndd/MM/yyyy", "")
+            setDefaultValue("EEEE\nd MMMM")
             summary = "%s"
         })
     }

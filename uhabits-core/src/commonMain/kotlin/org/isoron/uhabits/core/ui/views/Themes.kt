@@ -71,6 +71,7 @@ abstract class Theme {
             26 -> Color(0x827717)
             27 -> Color(0xBF360C)
             in 28..147 -> Color(DAYCUE_GRID[paletteIndex - 28])
+            in 0x1000000..0x1FFFFFF -> Color(paletteIndex - 0x1000000)
             else -> Color(0x000000)
         }
     }
@@ -127,6 +128,7 @@ open class DarkTheme : Theme() {
             26 -> Color(0xEEFF41)
             27 -> Color(0xFF6E40)
             in 28..147 -> Color(DAYCUE_GRID[paletteIndex - 28])
+            in 0x1000000..0x1FFFFFF -> Color(paletteIndex - 0x1000000)
             else -> Color(0xFFFFFF)
         }
     }
@@ -175,6 +177,7 @@ class WidgetTheme : LightTheme() {
             26 -> Color(0x827717)
             27 -> Color(0xBF360C)
             in 28..147 -> Color(DAYCUE_GRID[paletteIndex - 28])
+            in 0x1000000..0x1FFFFFF -> Color(paletteIndex - 0x1000000)
             else -> Color(0x000000)
         }
     }

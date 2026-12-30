@@ -4,7 +4,6 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.text.format.DateFormat
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
@@ -14,7 +13,6 @@ import android.widget.TextView
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.core.commands.UnarchiveHabitsCommand
 import org.isoron.uhabits.utils.StyledResources
-import java.util.Date
 
 const val ACCENT = 0xFF1EF27A.toInt()
 
@@ -48,7 +46,6 @@ fun popup(context: Context, title: String, content: View, actions: List<Pair<Str
             textSize = 20f
             setTextColor(ACCENT)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(pill(c, DateFormat.getTimeFormat(c).format(Date())) {})
     }
     val panel = LinearLayout(c).apply {
         gravity = Gravity.CENTER
@@ -65,8 +62,8 @@ fun popup(context: Context, title: String, content: View, actions: List<Pair<Str
     }
     val card = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
-        background = c.rounded(0xFF121212.toInt(), 28)
-        setPadding(c.px(14), c.px(14), c.px(14), c.px(14))
+        setBackgroundResource(org.isoron.uhabits.R.drawable.dialog_card)
+        setPadding(c.px(14), c.px(20), c.px(14), c.px(14))
         addView(head)
         addView(panel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.px(12); bottomMargin = c.px(12) })
         addView(buttons)
@@ -76,22 +73,6 @@ fun popup(context: Context, title: String, content: View, actions: List<Pair<Str
     dialog.window?.setBackgroundDrawable(ColorDrawable(0))
     dialog.show()
     return dialog
-}
-
-fun showColorGrid(context: Context, onPick: (Int) -> Unit) {
-    val colors = StyledResources(context).getPalette()
-    val cell = minOf(context.px(26), (context.resources.displayMetrics.widthPixels - context.px(100)) / 12)
-    var dialog: Dialog? = null
-    val grid = GridLayout(context).apply {
-        columnCount = 12
-        ((28 until colors.size) + (0 until 28)).forEach { i ->
-            addView(View(context).apply {
-                setBackgroundColor(colors[i])
-                setOnClickListener { onPick(i); dialog?.dismiss() }
-            }, GridLayout.LayoutParams().apply { width = cell; height = cell })
-        }
-    }
-    dialog = popup(context, "Colors", grid, listOf("Cancel" to {}))
 }
 
 fun showCompletedHabits(context: Context) {

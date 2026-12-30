@@ -121,11 +121,11 @@ class ListHabitsRootView(
 
     private val dateLabel = TextView(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        textSize = 16f
+        textSize = 15f
     }
 
     private fun showDate() {
-        val format = PreferenceManager.getDefaultSharedPreferences(context).getString("pref_date_format", "EEE, d MMM")!!
+        val format = PreferenceManager.getDefaultSharedPreferences(context).getString("pref_date_style", "EEEE\nd MMMM")!!
         dateLabel.text = if (format.isEmpty()) "" else SimpleDateFormat(format, Locale.getDefault()).format(Date())
     }
 
@@ -144,7 +144,10 @@ class ListHabitsRootView(
             background = null
             setOnClickListener { click() }
         }, LinearLayout.LayoutParams(context.px(68), -1))
-        item(R.drawable.nav_done, "Completed") { showCompletedHabits(context) }
+        item(R.drawable.nav_done, "Habits") {
+            header.reset()
+            listView.smoothScrollToPosition(0)
+        }
         item(R.drawable.nav_calendar, "Calendar") { Toast.makeText(context, "Calendar is coming soon", Toast.LENGTH_SHORT).show() }
         item(R.drawable.nav_settings, "Settings") { context.startActivity(Intent(context, SettingsActivity::class.java)) }
     }
@@ -178,6 +181,7 @@ class ListHabitsRootView(
             addRule(RelativeLayout.ALIGN_BOTTOM, header.id)
             leftMargin = context.px(16)
         })
+        dateLabel.elevation = context.px(6).toFloat()
         addView(rootView, MATCH_PARENT, MATCH_PARENT)
         listView.clipToPadding = false
         listView.setPadding(0, 0, 0, context.px(88))
