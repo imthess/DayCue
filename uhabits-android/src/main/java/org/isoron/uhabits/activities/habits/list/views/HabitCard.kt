@@ -108,10 +108,12 @@ class HabitCardView(
 
     fun setDataOffset(offset: Int) {
         if (offset != dataOffset) {
+            val reversed = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean("pref_checkmark_reverse_order", false)
             val from = (if (offset > dataOffset) 18 else -18) * resources.displayMetrics.density
             listOf(checkmarkPanel, numberPanel).forEach {
                 it.animate().cancel()
-                it.translationX = if (reversed()) -from else from
+                it.translationX = if (reversed) -from else from
                 it.alpha = 0.35f
                 it.animate().translationX(0f).alpha(1f).setDuration(180).start()
             }
@@ -283,7 +285,4 @@ class HabitCardViewFactory(
     private val controller: Lazy<HabitCardListController>
 ) {
     fun create() = HabitCardView(context, checkmarkPanelFactory, numberPanelFactory, controller.value)
-
-    private fun reversed() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        .getBoolean("pref_checkmark_reverse_order", false)
 }
