@@ -11,7 +11,7 @@ pluginManagement {
     }
 }
 
-include(":uhabits-android", ":uhabits-core")
+include(":daycue-android", ":daycue-core")
 dependencyResolutionManagement {
     @Suppress("UnstableApiUsage")
     repositories {
@@ -29,4 +29,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":uhabits-android", ":uhabits-core")
+include(":daycue-android", ":daycue-core")

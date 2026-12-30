@@ -1,13 +1,13 @@
 #!/bin/bash
 # Copyright (C) 2016-2025 Álinson Santos Xavier <isoron@gmail.com>
-# This file is part of Loop Habit Tracker.
+# This file is part of DayCue.
 #
-# Loop Habit Tracker is free software: you can redistribute it and/or modify
+# DayCue is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by the
 # Free Software Foundation, either version 3 of the License, or (at your
 # option) any later version.
 #
-# Loop Habit Tracker is distributed in the hope that it will be useful, but
+# DayCue is distributed in the hope that it will be useful, but
 # WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 # or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 # more details.
@@ -18,15 +18,15 @@
 cd "$(dirname "$0")" || exit
 
 ADB="${ANDROID_HOME}/platform-tools/adb"
-ANDROID_OUTPUTS_DIR="uhabits-android/build/outputs"
+ANDROID_OUTPUTS_DIR="daycue-android/build/outputs"
 AVDMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager"
-AVD_PREFIX="uhabitsTest"
+AVD_PREFIX="daycueTest"
 EMULATOR="${ANDROID_HOME}/emulator/emulator"
 GRADLE="./gradlew --stacktrace --quiet --console=plain"
 GRADLE_LOG="build/gradle-output.log"
-PACKAGE_NAME=org.isoron.uhabits
+PACKAGE_NAME=com.daycue.app
 SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-VERSION=$(grep versionName uhabits-android/build.gradle.kts | sed -e 's/.*"\([^"]*\)".*/\1/g')
+VERSION=$(grep versionName daycue-android/build.gradle.kts | sed -e 's/.*"\([^"]*\)".*/\1/g')
 ATTEMPTS=1
 BOOT_TIMEOUT=360
 case "$(uname -m)" in
@@ -69,7 +69,7 @@ fail() {
 # -----------------------------------------------------------------------------
 
 if [ -z $VERSION ]; then
-    log_error "Could not parse app version from: uhabits-android/build.gradle.kts"
+    log_error "Could not parse app version from: daycue-android/build.gradle.kts"
     exit 1
 fi
 
@@ -131,9 +131,9 @@ gradle_run() {
 core_build() {
     log_info "Formatting code..."
     gradle_run ktlintFormat || fail
-    log_info "Building uhabits-core..."
+    log_info "Building daycue-core..."
     gradle_run kotlinUpgradeYarnLock || fail
-    gradle_run :uhabits-core:build || fail
+    gradle_run :daycue-core:build || fail
 }
 
 # Android
@@ -167,7 +167,7 @@ android_setup() {
                 --device "Nexus 4" || return 1
 
         flock -u 10
-    ) 10>/tmp/uhabitsTest.lock
+    ) 10>/tmp/daycueTest.lock
 }
 
 android_launch() {
@@ -240,13 +240,13 @@ android_test() {
 
     if [ -n "$RELEASE" ]; then
         log_info "Installing release APK..."
-        run $ADB install -r ${ANDROID_OUTPUTS_DIR}/apk/release/uhabits-android-release.apk || return 1
+        run $ADB install -r ${ANDROID_OUTPUTS_DIR}/apk/release/daycue-android-release.apk || return 1
     else
         log_info "Installing debug APK..."
-        run $ADB install -t -r ${ANDROID_OUTPUTS_DIR}/apk/debug/uhabits-android-debug.apk || return 1
+        run $ADB install -t -r ${ANDROID_OUTPUTS_DIR}/apk/debug/daycue-android-debug.apk || return 1
     fi
     log_info "Installing test APK..."
-    run $ADB install -r ${ANDROID_OUTPUTS_DIR}/apk/androidTest/debug/uhabits-android-debug-androidTest.apk || return 1
+    run $ADB install -r ${ANDROID_OUTPUTS_DIR}/apk/androidTest/debug/daycue-android-debug-androidTest.apk || return 1
 
     for size in medium large; do
         OUT_INSTRUMENT=${ANDROID_OUTPUTS_DIR}/instrument-${API}.txt
@@ -324,7 +324,7 @@ android_test_parallel() {
 }
 
 android_build() {
-    log_info "Building uhabits-android..."
+    log_info "Building daycue-android..."
 
     if [ -n "$RELEASE" ]; then
         log_info "Reading secret..."
@@ -333,26 +333,26 @@ android_build() {
     fi
 
     log_info "Removing old APKs..."
-    rm -f uhabits-android/build/*.apk
+    rm -f daycue-android/build/*.apk
 
     if [ -n "$RELEASE" ]; then
         log_info "Building release APK..."
         gradle_run updateTranslators
-        gradle_run :uhabits-android:assembleRelease
+        gradle_run :daycue-android:assembleRelease
         log_info "Copying release APK..."
-        cp  uhabits-android/build/outputs/apk/release/uhabits-android-release.apk \
-            uhabits-android/build/loop-"$VERSION"-release.apk
+        cp  daycue-android/build/outputs/apk/release/daycue-android-release.apk \
+            daycue-android/build/loop-"$VERSION"-release.apk
     fi
 
     log_info "Building debug APK..."
-    gradle_run :uhabits-android:assembleDebug || fail
+    gradle_run :daycue-android:assembleDebug || fail
     log_info "Copying debug APK..."
-    cp  uhabits-android/build/outputs/apk/debug/uhabits-android-debug.apk \
-        uhabits-android/build/loop-"$VERSION"-debug.apk
+    cp  daycue-android/build/outputs/apk/debug/daycue-android-debug.apk \
+        daycue-android/build/loop-"$VERSION"-debug.apk
 
     log_info "Building instrumentation APK..."
     if [ -n "$RELEASE" ]; then
-        gradle_run :uhabits-android:assembleAndroidTest  \
+        gradle_run :daycue-android:assembleAndroidTest  \
             -Pandroid.injected.signing.store.file="$LOOP_KEY_STORE" \
             -Pandroid.injected.signing.store.password="$LOOP_STORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$LOOP_KEY_ALIAS" \
@@ -367,7 +367,7 @@ android_build() {
 android_accept_images() {
     log_info "Accepting test screenshots..."
     run find ${ANDROID_OUTPUTS_DIR}/test-screenshots -name '*.expected*' -delete
-    run rsync -av ${ANDROID_OUTPUTS_DIR}/test-screenshots/ uhabits-android/src/androidTest/assets/
+    run rsync -av ${ANDROID_OUTPUTS_DIR}/test-screenshots/ daycue-android/src/androidTest/assets/
 }
 
 # General
@@ -387,7 +387,7 @@ _parse_opts() {
 
 _print_usage() {
     cat <<END
-CI/CD script for Loop Habit Tracker.
+CI/CD script for DayCue.
 
 Usage:
     build.sh build [options]
@@ -415,20 +415,20 @@ END
 
 clean() {
     log_info "Cleaning build folders..."
-    rm -rf uhabits-android/.gradle
-    rm -rf uhabits-android/android-pickers/build
-    rm -rf uhabits-android/build
-    rm -rf uhabits-android/uhabits-android/build
-    rm -rf uhabits-core-legacy/.gradle
-    rm -rf uhabits-core-legacy/build
-    rm -rf uhabits-core/.gradle
-    rm -rf uhabits-core/build
-    rm -rf uhabits-server/.gradle
-    rm -rf uhabits-server/build
-    rm -rf uhabits-web/build
-    rm -rf uhabits-web/node_modules
-    rm -rf uhabits-web/node_modules/core-js/build
-    rm -rf uhabits-web/node_modules/upath/build
+    rm -rf daycue-android/.gradle
+    rm -rf daycue-android/android-pickers/build
+    rm -rf daycue-android/build
+    rm -rf daycue-android/daycue-android/build
+    rm -rf daycue-core-legacy/.gradle
+    rm -rf daycue-core-legacy/build
+    rm -rf daycue-core/.gradle
+    rm -rf daycue-core/build
+    rm -rf daycue-server/.gradle
+    rm -rf daycue-server/build
+    rm -rf daycue-web/build
+    rm -rf daycue-web/node_modules
+    rm -rf daycue-web/node_modules/core-js/build
+    rm -rf daycue-web/node_modules/upath/build
     rm -rf .gradle
 }
 
