@@ -1,8 +1,0 @@
-<resources>
-<style name="DayCueAlert" parent="Theme.AppCompat.Dialog.Alert">
-<item name="android:windowBackground">@drawable/dialog_card</item>
-<item name="colorAccent">#1EF27A</item>
-<item name="colorControlActivated">#1EF27A</item>
-</style>
-<style name="DayCueDialogs"><item name="alertDialogTheme">@style/DayCueAlert</item><item name="android:alertDialogTheme">@style/DayCueAlert</item></style>
-</resources>
