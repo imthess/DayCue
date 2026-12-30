@@ -8,6 +8,6 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew :uhabits-android:assembleRelease
+      - run: chmod +x gradlew && ./gradlew :daycue-android:assembleRelease
       - uses: actions/upload-artifact@v4
-        with: { name: DayCue-apk, path: uhabits-android/build/outputs/apk/release/*.apk }
+        with: { name: DayCue-apk, path: daycue-android/build/outputs/apk/release/*.apk }
