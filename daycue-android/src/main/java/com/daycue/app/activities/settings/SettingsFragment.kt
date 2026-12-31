@@ -117,11 +117,17 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     ) { uri ->
         if (uri == null) return@registerForActivityResult
         val context = requireContext()
-        androidx.appcompat.app.AlertDialog.Builder(context)
-            .setTitle("Replace all data?")
-            .setMessage("Current habits and tasks will be replaced by the file.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Import") { _, _ ->
+        val message = android.widget.TextView(com.daycue.app.activities.darkContext(context)).apply {
+            text = "Your habits will be replaced by the file, and tasks too if the file is a full backup."
+            textSize = 17f
+        }
+        com.daycue.app.activities.popup(
+            requireActivity(),
+            "Replace data?",
+            message,
+            listOf<Pair<String, () -> Unit>>(
+                "Cancel" to {},
+                "Import" to {
                 runCatching {
                     val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
                     importCsv(context, text)
@@ -131,8 +137,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                     start.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     context.startActivity(start)
                 }.onFailure { toast("Import failed: ${it.message}") }
-            }
-            .show()
+                    Unit
+                }
+            )
+        )
     }
 
     private fun toast(text: String) = android.widget.Toast.makeText(requireContext(), text, android.widget.Toast.LENGTH_LONG).show()

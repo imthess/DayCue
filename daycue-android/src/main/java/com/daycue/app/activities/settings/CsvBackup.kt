@@ -111,6 +111,7 @@ fun importCsv(context: Context, text: String) {
     val entries = mutableMapOf<String, MutableList<Entry>>()
     val tasks = mutableListOf<JSONObject>()
     val settings = mutableListOf<List<String>>()
+    var keepTasks = false
     rows.drop(1).forEach { r ->
         when (r[0]) {
             "habit" -> habits[r[1]] = component.modelFactory.buildHabit().apply {
@@ -146,6 +147,7 @@ fun importCsv(context: Context, text: String) {
                 tasks.add(t)
             }
             "setting" -> settings.add(r)
+            "keep" -> keepTasks = keepTasks || r.getOrNull(1) == "tasks"
         }
         Unit
     }
@@ -169,6 +171,6 @@ fun importCsv(context: Context, text: String) {
         }
         editor.apply()
     }
-    storeTasks(context, tasks)
+    if (!keepTasks) storeTasks(context, tasks)
     component.reminderScheduler.scheduleAll()
 }
