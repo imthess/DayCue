@@ -1,6 +1,5 @@
 package com.daycue.app.activities.tasks
 
-import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -9,20 +8,16 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.CalendarView
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.daycue.app.HabitsApplication
 import com.daycue.app.R
 import com.daycue.app.activities.AndroidThemeSwitcher
 import com.daycue.app.activities.common.views.RingView
-import com.daycue.app.activities.habits.edit.showWheelTimePicker
-import com.daycue.app.activities.popup
 import com.daycue.app.activities.px
 import com.daycue.app.activities.settings.SettingsActivity
 import com.daycue.app.core.models.PaletteColor
@@ -38,22 +33,19 @@ import com.daycue.app.utils.setupToolbar
 import androidx.preference.PreferenceManager
 import com.daycue.app.activities.glassBar
 import com.daycue.app.activities.smooth
-import com.daycue.app.activities.showColorGrid
+import com.daycue.app.activities.completedRow
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val LISTS = listOf("Workout", "Class", "Extra", "Study")
-private val PRIORITIES = listOf("Normal", "Low", "Medium", "High")
-private val REPEATS = listOf("No repeat", "Daily", "Weekly", "Monthly", "Yearly")
-
 class TasksActivity : AppCompatActivity() {
     private var tasks = mutableListOf<JSONObject>()
     private var filter = "All"
     private var sort = "Date"
     private var month = false
+    private var completed = false
     private var day = System.currentTimeMillis()
 
     override fun onCreate(state: Bundle?) {
@@ -67,16 +59,6 @@ class TasksActivity : AppCompatActivity() {
     private fun save() {
         storeTasks(this, tasks)
         render()
-    }
-
-    private fun text(value: String) = TextView(this).apply {
-        text = value
-        textSize = 16f
-        setPadding(px(4), px(10), px(4), px(6))
-    }
-
-    private fun choose(options: List<String>, pick: (String) -> Unit) {
-        AlertDialog.Builder(this).setItems(options.toTypedArray()) { _, i -> pick(options[i]) }.show()
     }
 
     private fun midnight(time: Long) = Calendar.getInstance().apply {
@@ -114,6 +96,8 @@ class TasksActivity : AppCompatActivity() {
             theme = root.currentTheme(),
             displayHomeAsUpEnabled = false
         )
+        toolbar.setNavigationIcon(R.drawable.ic_menu_lines)
+        toolbar.setNavigationOnClickListener { showDrawer() }
         frame.applyRootViewInsets()
         setContentView(frame)
     }
@@ -152,9 +136,9 @@ class TasksActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             1 -> edit(null)
-            2 -> choose(listOf("All") + LISTS) { filter = it; render() }
-            3 -> choose(listOf("Date", "Priority", "List")) { sort = it; render() }
-            4 -> { month = !month; render() }
+            2 -> chooseOne(this, "Show list", listOf("All") + TASK_LISTS, filter) { filter = it; render() }
+            3 -> pickSort()
+            4 -> { val calendar = !month; showCompleted(false); month = calendar; render() }
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -180,15 +164,12 @@ class TasksActivity : AppCompatActivity() {
 
     private fun render() {
         content.removeAllViews()
+        if (completed) return renderCompleted()
         val heading = PreferenceManager.getDefaultSharedPreferences(this).getString("pref_date_style", "EEEE\nd MMMM")!!
             .let { if (it.isEmpty()) "" else SimpleDateFormat(it, Locale.getDefault()).format(Date()) }
         content.addView(section(heading, listOf("DUE", "DONE")))
         var shown = tasks.filter { !it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) }
-        shown = when (sort) {
-            "Priority" -> shown.sortedByDescending { PRIORITIES.indexOf(it.getString("priority")) }
-            "List" -> shown.sortedBy { it.getString("list") }
-            else -> shown.sortedBy { it.getLong("due") }
-        }
+        shown = sorted(shown)
         if (month) {
             content.addView(CalendarView(this).apply {
                 date = day
@@ -231,10 +212,16 @@ class TasksActivity : AppCompatActivity() {
             val next = Calendar.getInstance().apply { timeInMillis = t.getLong("due") }
             val unit = intArrayOf(Calendar.DATE, Calendar.WEEK_OF_YEAR, Calendar.MONTH, Calendar.YEAR)[repeat - 1]
             next.add(unit, 1)
-            tasks.add(JSONObject(t.toString()).put("due", next.timeInMillis))
+            tasks.add(JSONObject(t.toString()).put("due", next.timeInMillis).put("id", System.currentTimeMillis()))
             t.put("repeat", REPEATS[0])
         }
         t.put("done", done)
+        if (done) {
+            t.put("doneAt", System.currentTimeMillis())
+            android.widget.Toast.makeText(this, "Moved to Completed tasks", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            t.remove("doneAt")
+        }
         save()
     }
 
@@ -278,66 +265,83 @@ class TasksActivity : AppCompatActivity() {
     }
 
     private fun edit(old: JSONObject?) {
-        val t = old?.let { JSONObject(it.toString()) } ?: JSONObject()
-            .put("title", "").put("list", if (filter == "All") "Class" else filter)
+        val task = old?.let { JSONObject(it.toString()) } ?: JSONObject()
+            .put("id", System.currentTimeMillis()).put("title", "").put("note", "").put("subs", "")
+            .put("list", if (filter == "All") "Class" else filter)
             .put("due", midnight(if (month) day else System.currentTimeMillis()) + 86_399_000)
-            .put("id", System.currentTimeMillis()).put("priority", "Normal").put("repeat", REPEATS[0]).put("note", "").put("subs", "")
-        fun input(hint: String, key: String) = EditText(this).apply {
-            this.hint = hint
-            setText(t.optString(key))
-        }
-        val title = input("Task name", "title")
-        val note = input("Description", "note")
-        val subs = input("Sub tasks, one per line", "subs")
-        fun option(label: () -> String, click: (TextView) -> Unit): View = text(label()).apply {
-            setOnClickListener { click(this) }
-        }
-        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        form.addView(title)
-        listOf("list" to LISTS, "priority" to PRIORITIES, "repeat" to REPEATS).forEach { (key, values) ->
-            val name = { "${key.replaceFirstChar { it.uppercase() }}: ${t.getString(key)}" }
-            form.addView(option(name) { view -> choose(values) { t.put(key, it); view.text = name() } })
-        }
-        form.addView(option({ "Due: ${due(t)}" }) { view ->
-            val c = Calendar.getInstance().apply { timeInMillis = t.getLong("due") }
-            DatePickerDialog(this, { _, y, m, d ->
-                showWheelTimePicker(this, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)) { h, min ->
-                    c.set(y, m, d, if (h < 0) 23 else h, if (h < 0) 59 else min)
-                    t.put("due", c.timeInMillis)
-                    view.text = "Due: ${due(t)}"
-                }
-            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DATE)).show()
-        })
-        form.addView(option({ "Colour (tap to choose)" }) { view ->
-            showColorGrid(this) {
-                t.put("color", it)
-                view.setTextColor(content.currentTheme().color(PaletteColor(it)).toInt())
-            }
-        })
-        val reminder = { "Reminder: " + if (t.optBoolean("remind")) "at due time" else "Off" }
-        form.addView(option(reminder) { view ->
-            t.put("remind", !t.optBoolean("remind"))
-            view.text = reminder()
-            if (t.optBoolean("remind") && android.os.Build.VERSION.SDK_INT >= 33) {
-                requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 0)
-            }
-        })
-        form.addView(note)
-        form.addView(subs)
-        val actions = mutableListOf("Save" to {
-            if (title.text.isNotBlank()) {
-                t.put("title", title.text.toString().trim()).put("note", note.text.toString()).put("subs", subs.text.toString())
-                if (old == null) tasks.add(t) else tasks[tasks.indexOf(old)] = t
-                save()
-            }
-        })
-        if (old != null) {
-            actions.add("Share" to {
+            .put("priority", "Normal").put("repeat", REPEATS[0])
+        val extra = if (old == null) emptyList() else listOf<Pair<String, () -> Unit>>(
+            "Share" to {
                 val body = "${old.getString("title")} (${due(old)})\n${old.optString("note")}"
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body), "Share"))
-            })
-            actions.add("Delete" to { tasks.remove(old); save() })
+            },
+            "Delete" to {
+                tasks.remove(old)
+                save()
+            }
+        )
+        showTaskSheet(this, task, old == null, {
+            if (old == null) tasks.add(task) else tasks[tasks.indexOf(old)] = task
+            save()
+        }, extra)
+    }
+
+    private fun sorted(list: List<JSONObject>): List<JSONObject> = when (sort) {
+        "Name" -> list.sortedBy { it.getString("title").lowercase() }
+        "Date" -> list.sortedBy { it.getLong("due") }
+        "Completed date" -> list.sortedByDescending { it.optLong("doneAt") }
+        "Colour" -> list.sortedBy { it.optInt("color").takeIf { c -> c != 0 } ?: listColor(this, it.getString("list")).paletteIndex }
+        "Priority" -> list.sortedByDescending { PRIORITIES.indexOf(it.getString("priority")) }
+        "List" -> list.sortedBy { it.getString("list") }
+        else -> list
+    }
+
+    private fun pickSort() {
+        val options = mutableListOf("Manual", "Name", "Date", "Colour", "Priority", "List")
+        if (completed) options.add(0, "Completed date")
+        chooseOne(this, "Sort by", options, sort) {
+            sort = it
+            render()
         }
-        popup(this, if (old == null) "New task" else "Edit task", ScrollView(this).apply { addView(form) }, actions)
+    }
+
+    private fun showCompleted(show: Boolean) {
+        completed = show
+        month = false
+        sort = if (show) "Completed date" else "Date"
+        title = if (show) "Completed tasks" else "Tasks"
+        render()
+    }
+
+    private fun showDrawer() {
+        val current = if (completed) "Completed tasks" else if (month) "Calendar" else "All tasks"
+        chooseOne(this, "Go to", listOf("All tasks", "Calendar", "Completed tasks"), current) {
+            showCompleted(it == "Completed tasks")
+            month = it == "Calendar"
+            render()
+        }
+    }
+
+    private fun renderCompleted() {
+        val done = sorted(tasks.filter { it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) })
+        content.addView(section("${done.size} completed \u00b7 by ${sort.lowercase()}").apply { setOnClickListener { pickSort() } })
+        val format = SimpleDateFormat("EEE, d MMM yyyy, HH:mm", Locale.getDefault())
+        done.forEach { t ->
+            val at = t.optLong("doneAt")
+            val stamp = if (at == 0L) "time not recorded" else format.format(Date(at))
+            val index = t.optInt("color").takeIf { it != 0 }?.let { PaletteColor(it) } ?: listColor(this, t.getString("list"))
+            val name = "${t.getString("title")}\nDone $stamp\n${t.getString("list")}"
+            content.addView(
+                completedRow(this, name, content.currentTheme().color(index).toInt(), { edit(t) }) {
+                    t.put("done", false)
+                    t.remove("doneAt")
+                    save()
+                },
+                LinearLayout.LayoutParams(MATCH_PARENT, -2).apply { setMargins(px(8), 0, px(8), px(8)) }
+            )
+        }
+        if (done.isEmpty()) content.addView(cell("Nothing completed yet", 16f).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, px(160))
+        })
     }
 }

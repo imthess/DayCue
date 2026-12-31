@@ -134,10 +134,17 @@ fun showColorGrid(base: Context, onPick: (Int) -> Unit) {
     val track = box(Color.BLACK, 18).apply { orientation = GradientDrawable.Orientation.LEFT_RIGHT }
     val channels = mutableListOf<SeekBar>()
     var grid: Grid? = null
+    val tracks = List(3) { box(Color.BLACK, 16).apply { orientation = GradientDrawable.Orientation.LEFT_RIGHT } }
+    val values = List(3) { label("255", 14f).apply { background = box(soft, 8) } }
     fun refresh() {
         preview.background = box(result(), 10)
         percent.text = "$opacity%"
         track.colors = intArrayOf(Color.BLACK, rgb)
+        tracks.forEachIndexed { i, t ->
+            val mask = 255 shl (16 - 8 * i)
+            t.colors = intArrayOf(rgb and mask.inv(), rgb or mask)
+            values[i].text = ((rgb shr (16 - 8 * i)) and 255).toString()
+        }
         grid?.selected = rgb
         grid?.invalidate()
     }
@@ -151,16 +158,28 @@ fun showColorGrid(base: Context, onPick: (Int) -> Unit) {
     val spectrum = Spectrum(context) { choose(it) }
     val sliders = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        listOf("Red", "Green", "Blue").forEachIndexed { i, name ->
-            addView(label(name, 13f))
+        listOf("RED", "GREEN", "BLUE").forEachIndexed { i, name ->
+            addView(label(name, 12f).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(width, -2).apply { topMargin = context.px(8) })
             val bar = slider(context, 255) {
                 val shift = 16 - 8 * i
                 rgb = (rgb and (255 shl shift).inv()) or (it shl shift)
                 changed = true
                 refresh()
             }
+            bar.background = tracks[i]
+            bar.progressDrawable = ColorDrawable(0)
+            bar.thumb = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setSize(context.px(28), context.px(28))
+                setStroke(context.px(3), Color.WHITE)
+            }
+            bar.splitTrack = false
             channels.add(bar)
-            addView(bar, LinearLayout.LayoutParams(width, context.px(48)))
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(bar, LinearLayout.LayoutParams(0, context.px(32), 1f))
+                addView(values[i], LinearLayout.LayoutParams(context.px(52), context.px(32)).apply { leftMargin = context.px(10) })
+            }, LinearLayout.LayoutParams(width, -2).apply { topMargin = context.px(4) })
         }
     }
     val pages = listOf<View>(grid!!, spectrum, sliders)
@@ -238,12 +257,17 @@ fun showColorGrid(base: Context, onPick: (Int) -> Unit) {
     dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
     dialog.setContentView(android.widget.ScrollView(context).apply { addView(card) })
     dialog.window?.setBackgroundDrawable(ColorDrawable(0))
-    dialog.setOnDismissListener {
-        if (changed) {
-            val index = palette.indexOf(result())
-            onPick(if (index >= 0) index else 0x1000000 + (result() and 0xFFFFFF))
-        }
-    }
+    card.addView(LinearLayout(context).apply {
+        gravity = Gravity.END
+        addView(pill(context, "Cancel") { dialog.dismiss() })
+        addView(pill(context, "OK") {
+            if (changed) {
+                val index = palette.indexOf(result())
+                onPick(if (index >= 0) index else 0x1000000 + (result() and 0xFFFFFF))
+            }
+            dialog.dismiss()
+        }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = context.px(8) })
+    }, LinearLayout.LayoutParams(width, -2).apply { topMargin = context.px(14) })
     open(0)
     choose(rgb, false)
     showSaved()

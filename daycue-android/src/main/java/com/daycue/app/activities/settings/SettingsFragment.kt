@@ -86,14 +86,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         super.onCreate(savedInstanceState)
         addPreferencesFromResource(R.xml.preferences)
         addDayCueSettings()
-        fun hide(group: androidx.preference.PreferenceGroup) {
-            for (i in 0 until group.preferenceCount) {
-                val p = group.getPreference(i)
-                if (p.title == getString(R.string.links) || p.title == getString(R.string.generate_bug_report)) p.isVisible = false
-                else if (p is androidx.preference.PreferenceGroup) hide(p)
-            }
-        }
-        hide(preferenceScreen)
         val appContext = requireContext().applicationContext
         if (appContext is HabitsApplication) {
             prefs = appContext.component.preferences
@@ -110,9 +102,49 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         // NOP
     }
 
+    private val exportFile = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        runCatching {
+            val text = exportCsv(requireContext())
+            requireContext().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+        }.onSuccess { toast("Exported") }.onFailure { toast("Export failed: ${it.message}") }
+    }
+
+    private val importFile = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val context = requireContext()
+        androidx.appcompat.app.AlertDialog.Builder(context)
+            .setTitle("Replace all data?")
+            .setMessage("Current habits and tasks will be replaced by the file.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Import") { _, _ ->
+                runCatching {
+                    val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                    importCsv(context, text)
+                }.onSuccess {
+                    toast("Imported")
+                    val start = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+                    start.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    context.startActivity(start)
+                }.onFailure { toast("Import failed: ${it.message}") }
+            }
+            .show()
+    }
+
+    private fun toast(text: String) = android.widget.Toast.makeText(requireContext(), text, android.widget.Toast.LENGTH_LONG).show()
+
     private fun addDayCueSettings() {
         val context = requireContext()
+        listOf("databaseCategory", "pref_key_debug", "linksCategory", "devCategory").forEach {
+            preferenceScreen.findPreference(it)?.isVisible = false
+        }
         listOf(
+            "Export CSV" to { exportFile.launch("daycue-backup.csv") },
+            "Import CSV" to { importFile.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv")) },
             "Task list colours" to { com.daycue.app.activities.tasks.showTaskListColors(requireActivity()) },
             "Completed tasks" to { com.daycue.app.activities.tasks.showCompletedTasks(requireActivity()) }
         ).forEach { (label, open) ->
@@ -146,6 +178,10 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             entryValues = arrayOf("EEEE\nd MMMM", "EEE, d MMM", "EEEE\ndd/MM/yyyy", "")
             setDefaultValue("EEEE\nd MMMM")
             summary = "%s"
+        })
+        preferenceScreen.addPreference(androidx.preference.Preference(context).apply {
+            summary = "GPL-3.0, no warranty. \u00a9 \u00c1linson S. Xavier and contributors. Source: github.com/imthess/DayCue"
+            isSelectable = false
         })
     }
 

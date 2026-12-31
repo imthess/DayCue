@@ -23,6 +23,7 @@
 
     <item
         android:id="@+id/export"
+        android:visible="false"
         android:title="@string/export"
         app:showAsAction="never"/>
 

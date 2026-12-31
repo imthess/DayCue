@@ -78,9 +78,9 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
 fun showTaskListColors(context: Context) {
     val lists = arrayOf("Workout", "Class", "Extra", "Study")
-    AlertDialog.Builder(context).setItems(lists) { _, i ->
-        showColorGrid(context) { prefs(context).edit().putInt("color_${lists[i]}", it).apply() }
-    }.show()
+    chooseOne(context as android.app.Activity, "Which list?", lists.toList(), lists[0]) { list ->
+        showColorGrid(context) { prefs(context).edit().putInt("color_$list", it).apply() }
+    }
 }
 
 fun showCompletedTasks(context: Context) {
@@ -88,7 +88,9 @@ fun showCompletedTasks(context: Context) {
     val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     var dialog: Dialog? = null
     tasks.filter { it.optBoolean("done") }.forEach { t ->
-        list.addView(completedRow(context, t.getString("title"), 0xFF888888.toInt(), {
+        val at = t.optLong("doneAt")
+        val stamp = if (at == 0L) "" else "\nDone " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at))
+        list.addView(completedRow(context, t.getString("title") + stamp, 0xFF888888.toInt(), {
             val details = listOf("list", "priority", "repeat", "note", "subs").joinToString("\n") { t.optString(it) }
             AlertDialog.Builder(context).setTitle(t.getString("title"))
                 .setMessage(details + "\nDue " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(t.getLong("due"))))

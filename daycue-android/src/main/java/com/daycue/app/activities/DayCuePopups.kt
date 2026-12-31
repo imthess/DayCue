@@ -78,7 +78,7 @@ fun popup(context: Context, title: String, content: View, actions: List<Pair<Str
     }
     val buttons = LinearLayout(c).apply {
         gravity = Gravity.END
-        actions.filter { it.first != "Cancel" && it.first != "Close" }.forEach { (label, run) ->
+        actions.filter { it.first != "Close" }.forEach { (label, run) ->
             addView(pill(c, label) { run(); dialog.dismiss() }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = c.px(8) })
         }
     }
