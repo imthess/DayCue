@@ -18,8 +18,8 @@
   ~ with this program. If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Трекер звичок DayCue</string>
-    <string name="main_activity_title">Звички</string>
+    <string name="app_name">DayCue</string>
+    <string name="main_activity_title">DayCue</string>
     <string name="action_settings">Налаштування</string>
     <string name="edit">Змінити</string>
     <string name="delete">Вилучити</string>

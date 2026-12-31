@@ -19,7 +19,7 @@
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">DayCue</string>
-    <string name="main_activity_title">Návyky</string>
+    <string name="main_activity_title">DayCue</string>
     <string name="action_settings">Nastavenia</string>
     <string name="edit">Upraviť</string>
     <string name="delete">Vymazať</string>

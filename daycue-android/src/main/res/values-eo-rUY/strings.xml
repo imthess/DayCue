@@ -19,7 +19,7 @@
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">DayCue</string>
-    <string name="main_activity_title">Kutimoj</string>
+    <string name="main_activity_title">DayCue</string>
     <string name="action_settings">Agordoj</string>
     <string name="edit">Redakti</string>
     <string name="delete">Forigi</string>

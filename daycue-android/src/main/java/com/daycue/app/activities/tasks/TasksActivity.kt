@@ -7,7 +7,9 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.widget.CalendarView
+import android.widget.HorizontalScrollView
+import com.daycue.app.activities.ACCENT
+import com.daycue.app.activities.rounded
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
@@ -136,7 +138,7 @@ class TasksActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             1 -> edit(null)
-            2 -> chooseOne(this, "Show list", listOf("All") + TASK_LISTS, filter) { filter = it; render() }
+            2 -> chooseOne(this, "Show list", listOf("All") + allLists(this), filter) { filter = it; render() }
             3 -> pickSort()
             4 -> { val calendar = !month; showCompleted(false); month = calendar; render() }
             else -> return super.onOptionsItemSelected(item)
@@ -168,19 +170,25 @@ class TasksActivity : AppCompatActivity() {
         val heading = PreferenceManager.getDefaultSharedPreferences(this).getString("pref_date_style", "EEEE\nd MMMM")!!
             .let { if (it.isEmpty()) "" else SimpleDateFormat(it, Locale.getDefault()).format(Date()) }
         content.addView(section(heading, listOf("DUE", "DONE")))
+        content.addView(listBar())
         var shown = tasks.filter { !it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) }
         shown = sorted(shown)
         if (month) {
-            content.addView(CalendarView(this).apply {
-                date = day
-                firstDayOfWeek = (application as HabitsApplication).component.preferences.firstWeekdayInt
-                setOnDateChangeListener { _, y, m, d ->
-                    day = Calendar.getInstance().apply { set(y, m, d) }.timeInMillis
-                    render()
-                }
-            })
+            val dueDays = shown.map { midnight(it.getLong("due")) }.toSet()
+            content.addView(
+                monthCalendar(this, day, { midnight(it.timeInMillis) in dueDays }) {
+                    day = it
+                    content.post { render() }
+                },
+                LinearLayout.LayoutParams(MATCH_PARENT, -2).apply { setMargins(px(8), 0, px(8), px(8)) }
+            )
             shown = shown.filter { midnight(it.getLong("due")) == midnight(day) }
             shown.forEach { content.addView(row(it)) }
+        } else if (sort == "List") {
+            shown.groupBy { it.getString("list") }.forEach { (name, items) ->
+                content.addView(section("$name  (${items.size})"))
+                items.forEach { content.addView(row(it)) }
+            }
         } else {
             val now = System.currentTimeMillis()
             val tomorrow = midnight(now) + 86_400_000
@@ -203,6 +211,37 @@ class TasksActivity : AppCompatActivity() {
         if (shown.isEmpty()) content.addView(cell("You have no tasks here", 16f).apply {
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, px(160))
         })
+    }
+
+    private fun listBar(): View {
+        val row = LinearLayout(this).apply { setPadding(px(8), 0, px(8), px(8)) }
+        fun chip(label: String, on: Boolean, click: () -> Unit) = row.addView(
+            TextView(this).apply {
+                text = label
+                textSize = 15f
+                setPadding(px(16), px(8), px(16), px(8))
+                if (on) setTextColor(0xFF000000.toInt())
+                background = context.rounded(if (on) ACCENT else 0x22888888)
+                setOnClickListener { click() }
+            },
+            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = px(8) }
+        )
+        (listOf("All") + allLists(this)).forEach { name ->
+            chip(name, name == filter) {
+                filter = name
+                render()
+            }
+        }
+        chip("+", false) {
+            addList(this) {
+                filter = it
+                render()
+            }
+        }
+        return HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        }
     }
 
     private fun toggle(t: JSONObject) {

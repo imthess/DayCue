@@ -36,7 +36,8 @@ fun storeTasks(context: Context, tasks: List<JSONObject>) {
 }
 
 fun listColor(context: Context, list: String): PaletteColor {
-    val fallback = mapOf("Workout" to 2, "Class" to 7, "Extra" to 14)[list] ?: 10
+    val fallback = mapOf("Workout" to 2, "Class" to 7, "Extra" to 14, "Study" to 10)[list]
+        ?: ((list.hashCode() and 0x7FFFFFFF) % 19)
     return PaletteColor(prefs(context).getInt("color_$list", fallback))
 }
 
@@ -77,7 +78,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
 }
 
 fun showTaskListColors(context: Context) {
-    val lists = arrayOf("Workout", "Class", "Extra", "Study")
+    val lists = allLists(context as android.app.Activity).toTypedArray()
     chooseOne(context as android.app.Activity, "Which list?", lists.toList(), lists[0]) { list ->
         showColorGrid(context) { prefs(context).edit().putInt("color_$list", it).apply() }
     }

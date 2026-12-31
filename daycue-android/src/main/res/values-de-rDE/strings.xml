@@ -18,8 +18,8 @@
   ~ with this program. If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">DayCue - Gewohnheiten Tracking</string>
-    <string name="main_activity_title">Gewohnheiten</string>
+    <string name="app_name">DayCue</string>
+    <string name="main_activity_title">DayCue</string>
     <string name="action_settings">Einstellungen</string>
     <string name="edit">Bearbeiten</string>
     <string name="delete">Löschen</string>

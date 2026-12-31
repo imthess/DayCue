@@ -112,6 +112,7 @@ fun importCsv(context: Context, text: String) {
     val tasks = mutableListOf<JSONObject>()
     val settings = mutableListOf<List<String>>()
     var keepTasks = false
+    var keepHabits = false
     rows.drop(1).forEach { r ->
         when (r[0]) {
             "habit" -> habits[r[1]] = component.modelFactory.buildHabit().apply {
@@ -148,12 +149,13 @@ fun importCsv(context: Context, text: String) {
             }
             "setting" -> settings.add(r)
             "keep" -> keepTasks = keepTasks || r.getOrNull(1) == "tasks"
+                .also { keepHabits = keepHabits || r.getOrNull(1) == "habits" }
         }
         Unit
     }
     File(context.filesDir, "before-import.csv").writeText(exportCsv(context))
     val list = component.habitList
-    list.toList().forEach { list.remove(it) }
+    if (!keepHabits) list.toList().forEach { list.remove(it) }
     habits.forEach { (key, habit) ->
         list.add(habit)
         entries[key]?.forEach { habit.originalEntries.add(it) }

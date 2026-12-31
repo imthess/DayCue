@@ -1,7 +1,6 @@
 package com.daycue.app.activities.tasks
 
 import android.app.Activity
-import android.app.DatePickerDialog
 import android.app.Dialog
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
@@ -149,10 +148,19 @@ fun showTaskSheet(activity: Activity, task: JSONObject, isNew: Boolean, save: ()
     val exactRow = chips("DATE AND TIME")
     date = chip(exactRow, "") {
         val c = due()
-        DatePickerDialog(context, { _, y, m, d ->
-            setDay(Calendar.getInstance().apply { set(y, m, d) })
-            markDue()
-        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DATE)).show()
+        var picked = c.timeInMillis
+        popup(
+            activity,
+            "Pick a date",
+            monthCalendar(activity, picked, { false }) { picked = it },
+            listOf<Pair<String, () -> Unit>>(
+                "Cancel" to {},
+                "OK" to {
+                    setDay(Calendar.getInstance().apply { timeInMillis = picked })
+                    markDue()
+                }
+            )
+        )
     }
     time = chip(exactRow, "") {
         val c = due()
@@ -165,7 +173,30 @@ fun showTaskSheet(activity: Activity, task: JSONObject, isNew: Boolean, save: ()
     }
     markDue()
 
-    group("LIST", "list", TASK_LISTS)
+    val listRow = chips("LIST")
+    fun drawLists() {
+        listRow.removeAllViews()
+        val current = task.optString("list")
+        (allLists(activity) + current).filter { it.isNotBlank() }.distinct().forEach { name ->
+            paint(
+                chip(listRow, name) {
+                    task.put("list", name)
+                    drawLists()
+                },
+                name == current
+            )
+        }
+        paint(
+            chip(listRow, "+ New list") {
+                addList(activity) {
+                    task.put("list", it)
+                    drawLists()
+                }
+            },
+            false
+        )
+    }
+    drawLists()
     group("PRIORITY", "priority", PRIORITIES)
     group("REPEAT", "repeat", REPEATS)
 

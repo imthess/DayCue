@@ -18,8 +18,8 @@
   ~ with this program. If not, see <http://www.gnu.org/licenses/>.
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">DayCue - Hàbit Rastrejador</string>
-    <string name="main_activity_title">Hàbits</string>
+    <string name="app_name">DayCue</string>
+    <string name="main_activity_title">DayCue</string>
     <string name="action_settings">Configuració</string>
     <string name="edit">Editar</string>
     <string name="delete">Esborrar</string>
