@@ -112,6 +112,18 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
     private fun addDayCueSettings() {
         val context = requireContext()
+        listOf(
+            "Task list colours" to { com.daycue.app.activities.tasks.showTaskListColors(requireActivity()) },
+            "Completed tasks" to { com.daycue.app.activities.tasks.showCompletedTasks(requireActivity()) }
+        ).forEach { (label, open) ->
+            preferenceScreen.addPreference(androidx.preference.Preference(context).apply {
+                title = label
+                setOnPreferenceClickListener {
+                    open()
+                    true
+                }
+            })
+        }
         preferenceScreen.addPreference(androidx.preference.Preference(context).apply {
             title = "Font"
             setOnPreferenceClickListener {

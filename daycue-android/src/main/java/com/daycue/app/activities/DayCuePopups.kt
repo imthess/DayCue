@@ -51,6 +51,10 @@ fun addCross(dialog: Dialog) {
     val decor = dialog.window?.decorView as? android.view.ViewGroup ?: return
     if (decor.findViewWithTag<View>("cross") != null) return
     val context = dialog.context
+    if (android.os.Build.VERSION.SDK_INT >= 31) {
+        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        dialog.window?.let { w -> w.attributes = w.attributes.apply { blurBehindRadius = 48 } }
+    }
     decor.addView(TextView(context).apply {
         tag = "cross"
         text = "\u2715"
@@ -80,7 +84,7 @@ fun popup(context: Context, title: String, content: View, actions: List<Pair<Str
     }
     val card = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
-        background = c.rounded(if (dark) 0xFF121212.toInt() else -1, 28)
+        background = c.rounded(if (dark) 0xEB121212.toInt() else 0xEFFFFFFF.toInt(), 32)
         setPadding(c.px(18), c.px(18), c.px(18), c.px(18))
         addView(TextView(c).apply {
             text = title
@@ -124,17 +128,67 @@ fun showFonts(activity: android.app.Activity) {
     dialog = popup(activity, "Font", list, emptyList())
 }
 
+fun completedRow(context: Context, name: String, color: Int, view: () -> Unit, resume: () -> Unit) =
+    LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = context.rounded(if (context.isDark()) 0x22FFFFFF else 0x14000000, 18)
+        setPadding(context.px(14), context.px(10), context.px(10), context.px(10))
+        addView(TextView(context).apply {
+            text = name
+            textSize = 17f
+            setTextColor(color)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(pill(context, "View", view))
+        addView(pill(context, "Continue", resume), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = context.px(6) })
+    }
+
 fun showCompletedHabits(context: Context) {
     val component = (context.applicationContext as HabitsApplication).component
     val done = component.habitList.toList().filter { it.isArchived }
     val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    val colors = StyledResources(context).getPalette()
     var dialog: Dialog? = null
     done.forEach { habit ->
-        list.addView(pill(context, "Continue: " + habit.name) {
+        val index = habit.color.paletteIndex
+        val color = if (index >= 0x1000000) index or (0xFF shl 24) else colors[index]
+        list.addView(completedRow(context, habit.name, color, {
+            context.startActivity(
+                android.content.Intent(context, com.daycue.app.activities.habits.show.ShowHabitActivity::class.java)
+                    .setData(android.net.Uri.parse("content://com.daycue.app/habit/${habit.id}"))
+            )
+        }) {
             component.commandRunner.run(UnarchiveHabitsCommand(component.habitList, listOf(habit)))
             dialog?.dismiss()
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.px(8) })
     }
     if (done.isEmpty()) list.addView(TextView(darkContext(context)).apply { text = "No completed habits yet"; textSize = 18f })
-    dialog = popup(context, "Completed", android.widget.ScrollView(context).apply { addView(list) }, listOf("Close" to {}))
+    dialog = popup(context, "Completed", android.widget.ScrollView(context).apply { addView(list) }, emptyList())
+}
+
+/** Switches screens with a short fade and zoom. */
+@Suppress("DEPRECATION")
+fun smooth(context: Context) {
+    (context as? android.app.Activity)?.overridePendingTransition(com.daycue.app.R.anim.dc_in, com.daycue.app.R.anim.dc_out)
+}
+
+fun glassBar(context: Context, selected: Int, items: List<Triple<Int, String, () -> Unit>>) = LinearLayout(context).apply {
+    val dark = context.isDark()
+    val ink = if (dark) -1 else 0xFF222222.toInt()
+    background = context.rounded(if (dark) 0xD91C2428.toInt() else 0xE6FFFFFF.toInt(), 36)
+    elevation = context.px(12).toFloat()
+    setPadding(context.px(8), context.px(8), context.px(8), context.px(8))
+    items.forEachIndexed { i, (icon, label, click) ->
+        addView(TextView(context).apply {
+            text = label
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(ink)
+            val image = context.getDrawable(icon)!!.mutate()
+            image.setTint(ink)
+            setCompoundDrawablesWithIntrinsicBounds(null, image, null, null)
+            background = if (i == selected) context.rounded(if (dark) 0x26FFFFFF else 0x14000000, 28) else null
+            setPadding(0, context.px(7), 0, context.px(5))
+            setOnClickListener { click() }
+        }, LinearLayout.LayoutParams(context.px(84), -1))
+    }
 }

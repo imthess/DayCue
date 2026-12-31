@@ -66,6 +66,8 @@ import android.widget.Toast
 import androidx.preference.PreferenceManager
 import java.text.SimpleDateFormat
 import java.util.Date
+import com.daycue.app.activities.glassBar
+import com.daycue.app.activities.smooth
 import com.daycue.app.activities.isDark
 import java.util.Locale
 import com.daycue.app.activities.px
@@ -135,24 +137,20 @@ class ListHabitsRootView(
         if (hasWindowFocus) showDate()
     }
 
-    private fun bottomBar() = LinearLayout(context).apply {
-        background = context.rounded(if (context.isDark()) 0xEE1C2428.toInt() else 0xF2FFFFFF.toInt(), 32)
-        elevation = context.px(8).toFloat()
-        setPadding(context.px(8), context.px(8), context.px(8), context.px(8))
-        fun item(icon: Int, label: String, click: () -> Unit) = addView(ImageButton(context).apply {
-            setImageResource(icon)
-            setColorFilter(if (context.isDark()) -1 else 0xFF333333.toInt())
-            contentDescription = label
-            background = null
-            setOnClickListener { click() }
-        }, LinearLayout.LayoutParams(context.px(68), -1))
-        item(R.drawable.nav_done, "Habits") {
+    private fun bottomBar() = glassBar(context, 0, listOf(
+        Triple(R.drawable.nav_done, "Habits", {
             header.reset()
             listView.smoothScrollToPosition(0)
-        }
-        item(R.drawable.nav_calendar, "Tasks") { context.startActivity(Intent(context, com.daycue.app.activities.tasks.TasksActivity::class.java)) }
-        item(R.drawable.nav_settings, "Settings") { context.startActivity(Intent(context, SettingsActivity::class.java)) }
-    }
+        }),
+        Triple(R.drawable.nav_calendar, "Task", {
+            context.startActivity(Intent(context, com.daycue.app.activities.tasks.TasksActivity::class.java))
+            smooth(context)
+        }),
+        Triple(R.drawable.nav_settings, "Settings", {
+            context.startActivity(Intent(context, SettingsActivity::class.java))
+            smooth(context)
+        })
+    ))
 
     init {
         header.tag = "daysHeader"

@@ -11,7 +11,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.CalendarView
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.ScrollView
@@ -23,10 +22,8 @@ import com.daycue.app.R
 import com.daycue.app.activities.AndroidThemeSwitcher
 import com.daycue.app.activities.common.views.RingView
 import com.daycue.app.activities.habits.edit.showWheelTimePicker
-import com.daycue.app.activities.isDark
 import com.daycue.app.activities.popup
 import com.daycue.app.activities.px
-import com.daycue.app.activities.rounded
 import com.daycue.app.activities.settings.SettingsActivity
 import com.daycue.app.core.models.PaletteColor
 import com.daycue.app.utils.InterfaceUtils
@@ -38,7 +35,10 @@ import com.daycue.platform.gui.toInt
 import com.daycue.app.utils.buildToolbar
 import com.daycue.app.utils.currentTheme
 import com.daycue.app.utils.setupToolbar
-import org.json.JSONArray
+import androidx.preference.PreferenceManager
+import com.daycue.app.activities.glassBar
+import com.daycue.app.activities.smooth
+import com.daycue.app.activities.showColorGrid
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -47,7 +47,6 @@ import java.util.Locale
 
 private val LISTS = listOf("Workout", "Class", "Extra", "Study")
 private val PRIORITIES = listOf("Normal", "Low", "Medium", "High")
-private val COLORS = listOf(2, 7, 14, 10).map { PaletteColor(it) }
 private val REPEATS = listOf("No repeat", "Daily", "Weekly", "Monthly", "Yearly")
 
 class TasksActivity : AppCompatActivity() {
@@ -56,19 +55,17 @@ class TasksActivity : AppCompatActivity() {
     private var sort = "Date"
     private var month = false
     private var day = System.currentTimeMillis()
-    private val prefs by lazy { getSharedPreferences("tasks", MODE_PRIVATE) }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         AndroidThemeSwitcher(this, (application as HabitsApplication).component.preferences).apply()
-        val saved = JSONArray(prefs.getString("data", "[]"))
-        tasks = MutableList(saved.length()) { saved.getJSONObject(it) }
+        tasks = loadTasks(this)
         buildScreen()
         render()
     }
 
     private fun save() {
-        prefs.edit().putString("data", JSONArray(tasks).toString()).apply()
+        storeTasks(this, tasks)
         render()
     }
 
@@ -121,23 +118,27 @@ class TasksActivity : AppCompatActivity() {
         setContentView(frame)
     }
 
-    private fun bottomBar() = LinearLayout(this).apply {
-        background = context.rounded(if (context.isDark()) 0xEE1C2428.toInt() else 0xF2FFFFFF.toInt(), 32)
-        elevation = px(8).toFloat()
-        setPadding(px(8), px(8), px(8), px(8))
-        fun item(icon: Int, label: String, click: () -> Unit) = addView(ImageButton(context).apply {
-            setImageResource(icon)
-            setColorFilter(if (context.isDark()) -1 else 0xFF333333.toInt())
-            contentDescription = label
-            background = null
-            setOnClickListener { click() }
-        }, LinearLayout.LayoutParams(px(68), -1))
-        item(R.drawable.nav_done, "Habits") { finish() }
-        item(R.drawable.nav_calendar, "Tasks") {
+    private fun bottomBar() = glassBar(this, 1, listOf(
+        Triple(R.drawable.nav_done, "Habits", { finish() }),
+        Triple(R.drawable.nav_calendar, "Task", {
             month = false
             render()
-        }
-        item(R.drawable.nav_settings, "Settings") { startActivity(Intent(context, SettingsActivity::class.java)) }
+        }),
+        Triple(R.drawable.nav_settings, "Settings", {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            smooth(this)
+        })
+    ))
+
+    override fun finish() {
+        super.finish()
+        smooth(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        tasks = loadTasks(this)
+        render()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -179,9 +180,10 @@ class TasksActivity : AppCompatActivity() {
 
     private fun render() {
         content.removeAllViews()
-        val heading = SimpleDateFormat("EEEE\nd MMMM", Locale.getDefault()).format(Date())
+        val heading = PreferenceManager.getDefaultSharedPreferences(this).getString("pref_date_style", "EEEE\nd MMMM")!!
+            .let { if (it.isEmpty()) "" else SimpleDateFormat(it, Locale.getDefault()).format(Date()) }
         content.addView(section(heading, listOf("DUE", "DONE")))
-        var shown = tasks.filter { filter == "All" || it.getString("list") == filter }
+        var shown = tasks.filter { !it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) }
         shown = when (sort) {
             "Priority" -> shown.sortedByDescending { PRIORITIES.indexOf(it.getString("priority")) }
             "List" -> shown.sortedBy { it.getString("list") }
@@ -190,6 +192,7 @@ class TasksActivity : AppCompatActivity() {
         if (month) {
             content.addView(CalendarView(this).apply {
                 date = day
+                firstDayOfWeek = (application as HabitsApplication).component.preferences.firstWeekdayInt
                 setOnDateChangeListener { _, y, m, d ->
                     day = Calendar.getInstance().apply { set(y, m, d) }.timeInMillis
                     render()
@@ -238,7 +241,8 @@ class TasksActivity : AppCompatActivity() {
     /** Laid out like a habit card: score ring, coloured name, then fixed columns. */
     private fun row(t: JSONObject): View {
         val done = t.optBoolean("done")
-        val color = content.currentTheme().color(COLORS[LISTS.indexOf(t.getString("list")).coerceAtLeast(0)]).toInt()
+        val color = t.optInt("color").takeIf { it != 0 }?.let { content.currentTheme().color(PaletteColor(it)).toInt() }
+            ?: content.currentTheme().color(listColor(this, t.getString("list"))).toInt()
         val card = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             elevation = px(1).toFloat()
@@ -262,6 +266,11 @@ class TasksActivity : AppCompatActivity() {
             contentDescription = "Done"
             setOnClickListener { toggle(t) }
         })
+        if ((application as HabitsApplication).component.preferences.isCheckmarkSequenceReversed) {
+            val mark = card.getChildAt(card.childCount - 1)
+            card.removeView(mark)
+            card.addView(mark, card.childCount - 1)
+        }
         return LinearLayout(this).apply {
             setPadding(px(3), 0, px(3), px(3))
             addView(card, LinearLayout.LayoutParams(MATCH_PARENT, -2))
@@ -272,7 +281,7 @@ class TasksActivity : AppCompatActivity() {
         val t = old?.let { JSONObject(it.toString()) } ?: JSONObject()
             .put("title", "").put("list", if (filter == "All") "Class" else filter)
             .put("due", midnight(if (month) day else System.currentTimeMillis()) + 86_399_000)
-            .put("priority", "Normal").put("repeat", REPEATS[0]).put("note", "").put("subs", "")
+            .put("id", System.currentTimeMillis()).put("priority", "Normal").put("repeat", REPEATS[0]).put("note", "").put("subs", "")
         fun input(hint: String, key: String) = EditText(this).apply {
             this.hint = hint
             setText(t.optString(key))
@@ -298,6 +307,20 @@ class TasksActivity : AppCompatActivity() {
                     view.text = "Due: ${due(t)}"
                 }
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DATE)).show()
+        })
+        form.addView(option({ "Colour (tap to choose)" }) { view ->
+            showColorGrid(this) {
+                t.put("color", it)
+                view.setTextColor(content.currentTheme().color(PaletteColor(it)).toInt())
+            }
+        })
+        val reminder = { "Reminder: " + if (t.optBoolean("remind")) "at due time" else "Off" }
+        form.addView(option(reminder) { view ->
+            t.put("remind", !t.optBoolean("remind"))
+            view.text = reminder()
+            if (t.optBoolean("remind") && android.os.Build.VERSION.SDK_INT >= 33) {
+                requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 0)
+            }
         })
         form.addView(note)
         form.addView(subs)

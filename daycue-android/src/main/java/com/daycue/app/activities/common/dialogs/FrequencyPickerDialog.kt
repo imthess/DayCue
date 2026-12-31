@@ -26,6 +26,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
+import com.daycue.app.activities.pill
+import com.daycue.app.activities.px
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
 import com.daycue.app.R
@@ -116,8 +118,23 @@ class FrequencyPickerDialog(
         }
 
         return AlertDialog.Builder(requireActivity())
-            .setView(binding.root)
-            .setPositiveButton(R.string.save) { _, _ -> onSaveClicked() }
+            .setView(
+                LinearLayout(requireActivity()).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, 0, 0, context.px(20))
+                    addView(binding.root)
+                    addView(
+                        pill(context, "OK") {
+                            onSaveClicked()
+                            dismiss()
+                        },
+                        LinearLayout.LayoutParams(context.px(120), -2).apply {
+                            gravity = android.view.Gravity.END
+                            rightMargin = context.px(24)
+                        }
+                    )
+                }
+            )
             .create()
     }
 

@@ -290,9 +290,7 @@ class ListHabitsScreen(
     }
 
     override fun showColorPicker(defaultColor: PaletteColor, callback: OnColorPickedCallback) {
-        val picker = colorPickerFactory.create(defaultColor, themeSwitcher.currentTheme!!)
-        picker.setListener(callback)
-        picker.dismissCurrentAndShow(activity.supportFragmentManager, "picker")
+        com.daycue.app.activities.showColorGrid(activity) { callback.onColorPicked(com.daycue.app.core.models.PaletteColor(it)) }
     }
 
     override fun showCategoryInput(current: String, onConfirmed: (String) -> Unit) {
