@@ -192,3 +192,12 @@ fun glassBar(context: Context, selected: Int, items: List<Triple<Int, String, ()
         }, LinearLayout.LayoutParams(context.px(84), -1))
     }
 }
+
+fun homeHeading(context: Context): String {
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+    return when (val style = prefs.getString("pref_date_style", "EEEE\nd MMMM")!!) {
+        "" -> ""
+        "custom" -> prefs.getString("pref_home_text", "")!!
+        else -> java.text.SimpleDateFormat(style, java.util.Locale.getDefault()).format(java.util.Date())
+    }
+}

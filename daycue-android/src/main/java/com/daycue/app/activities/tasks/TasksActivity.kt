@@ -32,10 +32,10 @@ import com.daycue.platform.gui.toInt
 import com.daycue.app.utils.buildToolbar
 import com.daycue.app.utils.currentTheme
 import com.daycue.app.utils.setupToolbar
-import androidx.preference.PreferenceManager
+import com.daycue.app.activities.homeHeading
 import com.daycue.app.activities.glassBar
 import com.daycue.app.activities.smooth
-import com.daycue.app.activities.completedRow
+import com.daycue.app.activities.isDark
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -56,6 +56,14 @@ class TasksActivity : AppCompatActivity() {
         tasks = loadTasks(this)
         buildScreen()
         render()
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (completed || month) showCompleted(false) else finish()
+                }
+            }
+        )
     }
 
     private fun save() {
@@ -98,8 +106,6 @@ class TasksActivity : AppCompatActivity() {
             theme = root.currentTheme(),
             displayHomeAsUpEnabled = false
         )
-        toolbar.setNavigationIcon(R.drawable.ic_menu_lines)
-        toolbar.setNavigationOnClickListener { showDrawer() }
         frame.applyRootViewInsets()
         setContentView(frame)
     }
@@ -128,8 +134,9 @@ class TasksActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, 5, 0, "Today").setIcon(R.drawable.ic_today).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(0, 1, 0, "New task").setIcon(R.drawable.ic_action_add_dark).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.add(0, 2, 0, "Filter").setIcon(R.drawable.ic_action_filter_dark).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.add(0, 2, 0, "Views").setIcon(R.drawable.ic_action_filter_dark).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(0, 3, 0, "Sort")
         menu.add(0, 4, 0, "Calendar / list")
         return true
@@ -138,7 +145,12 @@ class TasksActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             1 -> edit(null)
-            2 -> chooseOne(this, "Show list", listOf("All") + allLists(this), filter) { filter = it; render() }
+            2 -> showDrawer()
+            5 -> {
+                day = System.currentTimeMillis()
+                filter = "All"
+                if (completed) showCompleted(false) else render()
+            }
             3 -> pickSort()
             4 -> { val calendar = !month; showCompleted(false); month = calendar; render() }
             else -> return super.onOptionsItemSelected(item)
@@ -167,8 +179,7 @@ class TasksActivity : AppCompatActivity() {
     private fun render() {
         content.removeAllViews()
         if (completed) return renderCompleted()
-        val heading = PreferenceManager.getDefaultSharedPreferences(this).getString("pref_date_style", "EEEE\nd MMMM")!!
-            .let { if (it.isEmpty()) "" else SimpleDateFormat(it, Locale.getDefault()).format(Date()) }
+        val heading = homeHeading(this)
         content.addView(section(heading, listOf("DUE", "DONE")))
         content.addView(listBar())
         var shown = tasks.filter { !it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) }
@@ -223,6 +234,16 @@ class TasksActivity : AppCompatActivity() {
                 if (on) setTextColor(0xFF000000.toInt())
                 background = context.rounded(if (on) ACCENT else 0x22888888)
                 setOnClickListener { click() }
+                if (label != "All" && label != "+") {
+                    setOnLongClickListener {
+                        editList(this@TasksActivity, label) { renamed ->
+                            tasks = loadTasks(this@TasksActivity)
+                            if (filter == label) filter = renamed ?: "All"
+                            render()
+                        }
+                        true
+                    }
+                }
             },
             LinearLayout.LayoutParams(-2, -2).apply { rightMargin = px(8) }
         )
@@ -361,6 +382,59 @@ class TasksActivity : AppCompatActivity() {
         }
     }
 
+    private fun completedCard(t: JSONObject, color: Int, stamp: String): View {
+        val muted = if (isDark()) 0xFFA0A7AE.toInt() else 0xFF606870.toInt()
+        val tint = (color and 0x00FFFFFF) or 0x2E000000
+        fun label(value: String, size: Float, ink: Int) = TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(ink)
+        }
+        fun tag(value: String) = label(value, 12f, color).apply {
+            background = context.rounded(tint, 12)
+            setPadding(px(10), px(4), px(10), px(4))
+        }
+        fun button(value: String, fill: Int, ink: Int, click: () -> Unit) = label(value, 14f, ink).apply {
+            background = context.rounded(fill, 18)
+            setPadding(px(18), px(8), px(18), px(8))
+            setOnClickListener { click() }
+        }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun add(view: View, gap: Int) =
+            body.addView(view, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(gap) })
+        add(
+            label(t.getString("title"), 18f, if (isDark()) -1 else 0xFF111111.toInt()).apply {
+                typeface = android.graphics.Typeface.create(typeface, android.graphics.Typeface.BOLD)
+            },
+            0
+        )
+        val tags = LinearLayout(this)
+        tags.addView(tag(t.getString("list")))
+        if (t.optString("priority") != "Normal") {
+            tags.addView(tag(t.optString("priority")), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = px(6) })
+        }
+        add(tags, 8)
+        if (t.optString("note").isNotBlank()) add(label(t.optString("note"), 13f, muted).apply { maxLines = 2 }, 8)
+        add(label("\u2713  Completed $stamp", 13f, muted), 10)
+        val actions = LinearLayout(this).apply { gravity = Gravity.END }
+        actions.addView(button("View", 0x22888888, if (isDark()) -1 else 0xFF111111.toInt()) { edit(t) })
+        actions.addView(
+            button("Continue", ACCENT, 0xFF000000.toInt()) {
+                t.put("done", false)
+                t.remove("doneAt")
+                save()
+            },
+            LinearLayout.LayoutParams(-2, -2).apply { leftMargin = px(8) }
+        )
+        body.addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, -2).apply { topMargin = px(10) })
+        return LinearLayout(this).apply {
+            background = context.rounded(if (context.isDark()) 0xFF15191D.toInt() else 0xFFF4F5F7.toInt(), 22)
+            setPadding(px(12), px(14), px(14), px(14))
+            addView(View(context).apply { background = context.rounded(color, 4) }, LinearLayout.LayoutParams(px(4), -1))
+            addView(body, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = px(12) })
+        }
+    }
+
     private fun renderCompleted() {
         val done = sorted(tasks.filter { it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) })
         content.addView(section("${done.size} completed \u00b7 by ${sort.lowercase()}").apply { setOnClickListener { pickSort() } })
@@ -369,14 +443,9 @@ class TasksActivity : AppCompatActivity() {
             val at = t.optLong("doneAt")
             val stamp = if (at == 0L) "time not recorded" else format.format(Date(at))
             val index = t.optInt("color").takeIf { it != 0 }?.let { PaletteColor(it) } ?: listColor(this, t.getString("list"))
-            val name = "${t.getString("title")}\nDone $stamp\n${t.getString("list")}"
             content.addView(
-                completedRow(this, name, content.currentTheme().color(index).toInt(), { edit(t) }) {
-                    t.put("done", false)
-                    t.remove("doneAt")
-                    save()
-                },
-                LinearLayout.LayoutParams(MATCH_PARENT, -2).apply { setMargins(px(8), 0, px(8), px(8)) }
+                completedCard(t, content.currentTheme().color(index).toInt(), stamp),
+                LinearLayout.LayoutParams(MATCH_PARENT, -2).apply { setMargins(px(12), 0, px(12), px(10)) }
             )
         }
         if (done.isEmpty()) content.addView(cell("Nothing completed yet", 16f).apply {

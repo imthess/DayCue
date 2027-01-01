@@ -118,9 +118,6 @@ fun showTaskSheet(activity: Activity, task: JSONObject, isNew: Boolean, save: ()
     add(title)
     add(note)
 
-    val whenRow = chips("DUE")
-    val days = mutableListOf<TextView>()
-    fun dayFrom(offset: Int) = Calendar.getInstance().apply { add(Calendar.DATE, offset) }
     fun due() = Calendar.getInstance().apply { timeInMillis = task.getLong("due") }
     fun setDay(day: Calendar) {
         val c = due()
@@ -131,21 +128,12 @@ fun showTaskSheet(activity: Activity, task: JSONObject, isNew: Boolean, save: ()
     lateinit var time: TextView
     fun markDue() {
         val c = due()
-        listOf(0, 1, 7).forEachIndexed { i, offset ->
-            paint(days[i], c.get(Calendar.DAY_OF_YEAR) == dayFrom(offset).get(Calendar.DAY_OF_YEAR) && c.get(Calendar.YEAR) == dayFrom(offset).get(Calendar.YEAR))
-        }
         date.text = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date(c.timeInMillis))
         time.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(c.timeInMillis))
         paint(date, false)
         paint(time, false)
     }
-    listOf("Today" to 0, "Tomorrow" to 1, "Next week" to 7).forEach { (label, offset) ->
-        days.add(chip(whenRow, label) {
-            setDay(dayFrom(offset))
-            markDue()
-        })
-    }
-    val exactRow = chips("DATE AND TIME")
+    val exactRow = chips("DUE DATE AND TIME")
     date = chip(exactRow, "") {
         val c = due()
         var picked = c.timeInMillis
@@ -178,13 +166,18 @@ fun showTaskSheet(activity: Activity, task: JSONObject, isNew: Boolean, save: ()
         listRow.removeAllViews()
         val current = task.optString("list")
         (allLists(activity) + current).filter { it.isNotBlank() }.distinct().forEach { name ->
-            paint(
-                chip(listRow, name) {
-                    task.put("list", name)
+            val view = chip(listRow, name) {
+                task.put("list", name)
+                drawLists()
+            }
+            view.setOnLongClickListener {
+                editList(activity, name) { renamed ->
+                    if (task.optString("list") == name) task.put("list", renamed ?: "Class")
                     drawLists()
-                },
-                name == current
-            )
+                }
+                true
+            }
+            paint(view, name == current)
         }
         paint(
             chip(listRow, "+ New list") {

@@ -66,6 +66,7 @@ import android.widget.Toast
 import androidx.preference.PreferenceManager
 import java.text.SimpleDateFormat
 import java.util.Date
+import com.daycue.app.activities.homeHeading
 import com.daycue.app.activities.glassBar
 import com.daycue.app.activities.smooth
 import com.daycue.app.activities.isDark
@@ -128,8 +129,9 @@ class ListHabitsRootView(
     }
 
     private fun showDate() {
-        val format = PreferenceManager.getDefaultSharedPreferences(context).getString("pref_date_style", "EEEE\nd MMMM")!!
-        dateLabel.text = if (format.isEmpty()) "" else SimpleDateFormat(format, Locale.getDefault()).format(Date())
+        dateLabel.maxLines = 2
+        dateLabel.maxWidth = context.px(150)
+        dateLabel.text = homeHeading(context)
     }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {

@@ -145,6 +145,26 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
     private fun toast(text: String) = android.widget.Toast.makeText(requireContext(), text, android.widget.Toast.LENGTH_LONG).show()
 
+    private fun askHomeText() {
+        val context = requireContext()
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val input = android.widget.EditText(com.daycue.app.activities.darkContext(context)).apply {
+            setText(prefs.getString("pref_home_text", ""))
+            hint = "Your text"
+            maxLines = 2
+            minWidth = (240 * resources.displayMetrics.density).toInt()
+        }
+        com.daycue.app.activities.popup(
+            requireActivity(),
+            "Home screen text",
+            input,
+            listOf<Pair<String, () -> Unit>>(
+                "Cancel" to {},
+                "Save" to { prefs.edit().putString("pref_home_text", input.text.toString().trim()).apply() }
+            )
+        )
+    }
+
     private fun addDayCueSettings() {
         val context = requireContext()
         listOf("databaseCategory", "pref_key_debug", "linksCategory", "devCategory").forEach {
@@ -182,10 +202,14 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         preferenceScreen.addPreference(androidx.preference.ListPreference(context).apply {
             key = "pref_date_style"
             title = "Date on home screen"
-            entries = arrayOf("Wednesday / 30 December", "Wed, 30 Dec", "Wednesday / 30/12/2026", "Hidden")
-            entryValues = arrayOf("EEEE\nd MMMM", "EEE, d MMM", "EEEE\ndd/MM/yyyy", "")
+            entries = arrayOf("Wednesday / 30 December", "Wed, 30 Dec", "Wednesday / 30/12/2026", "Hidden", "Custom text")
+            entryValues = arrayOf("EEEE\nd MMMM", "EEE, d MMM", "EEEE\ndd/MM/yyyy", "", "custom")
             setDefaultValue("EEEE\nd MMMM")
             summary = "%s"
+            setOnPreferenceChangeListener { _, value ->
+                if (value == "custom") askHomeText()
+                true
+            }
         })
         preferenceScreen.addPreference(androidx.preference.Preference(context).apply {
             summary = "GPL-3.0, no warranty. \u00a9 \u00c1linson S. Xavier and contributors. Source: github.com/imthess/DayCue"
