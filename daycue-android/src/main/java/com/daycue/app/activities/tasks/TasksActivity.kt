@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.HorizontalScrollView
 import com.daycue.app.activities.ACCENT
+import com.daycue.app.activities.onAccent
 import com.daycue.app.activities.rounded
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -231,7 +232,7 @@ class TasksActivity : AppCompatActivity() {
                 text = label
                 textSize = 15f
                 setPadding(px(16), px(8), px(16), px(8))
-                if (on) setTextColor(0xFF000000.toInt())
+                if (on) setTextColor(onAccent())
                 background = context.rounded(if (on) ACCENT else 0x22888888)
                 setOnClickListener { click() }
                 if (label != "All" && label != "+") {
@@ -419,7 +420,7 @@ class TasksActivity : AppCompatActivity() {
         val actions = LinearLayout(this).apply { gravity = Gravity.END }
         actions.addView(button("View", 0x22888888, if (isDark()) -1 else 0xFF111111.toInt()) { edit(t) })
         actions.addView(
-            button("Continue", ACCENT, 0xFF000000.toInt()) {
+            button("Continue", ACCENT, onAccent()) {
                 t.put("done", false)
                 t.remove("doneAt")
                 save()

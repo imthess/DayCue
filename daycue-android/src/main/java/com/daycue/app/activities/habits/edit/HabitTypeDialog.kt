@@ -46,7 +46,7 @@ class HabitTypeDialog : AppCompatDialogFragment() {
             it.background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(if (requireContext().isDark()) 0xFF121212.toInt() else -1)
                 cornerRadius = 28 * d
-                setStroke((2 * d).toInt(), 0xFF1EF27A.toInt())
+                setStroke((2 * d).toInt(), com.daycue.app.activities.ACCENT)
             }
         }
 

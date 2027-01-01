@@ -11,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.daycue.app.activities.ACCENT
+import com.daycue.app.activities.accent
+import com.daycue.app.activities.onAccent
 import com.daycue.app.activities.addCross
 import com.daycue.app.activities.darkContext
 import com.daycue.app.activities.habits.edit.showWheelTimePicker
@@ -45,7 +47,7 @@ fun chooseOne(activity: Activity, title: String, options: List<String>, current:
     fun mark() = rows.forEach { (view, option) ->
         val on = option == selected
         view.text = if (on) "\u2713  $option" else option
-        view.background = if (on) activity.rounded(if (dark) 0x331EF27A else 0x22087F3E, 18) else null
+        view.background = if (on) activity.rounded(accent(0x38), 18) else null
     }
     rows.forEach { (view, option) ->
         view.setOnClickListener {
@@ -96,7 +98,7 @@ fun showTaskSheet(activity: Activity, task: JSONObject, isNew: Boolean, save: ()
         row.addView(this, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = px(8) })
     }
     fun paint(view: TextView, on: Boolean) {
-        view.setTextColor(if (on) 0xFF000000.toInt() else ink)
+        view.setTextColor(if (on) onAccent() else ink)
         view.background = activity.rounded(if (on) ACCENT else if (dark) 0x1FFFFFFF else 0x12000000)
     }
     fun group(heading: String, key: String, options: List<String>) {

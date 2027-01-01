@@ -14,7 +14,46 @@ import com.daycue.app.HabitsApplication
 import com.daycue.app.core.commands.UnarchiveHabitsCommand
 import com.daycue.app.utils.StyledResources
 
-const val ACCENT = 0xFF1EF27A.toInt()
+const val DEFAULT_ACCENT = 0xFF1EF27A.toInt()
+
+/** Highlight colour chosen in Settings. */
+var ACCENT = DEFAULT_ACCENT
+
+fun loadAccent(context: Context) {
+    ACCENT = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getInt("pref_accent", DEFAULT_ACCENT)
+}
+
+fun accent(alpha: Int) = (ACCENT and 0x00FFFFFF) or (alpha shl 24)
+
+/** Text drawn on top of the highlight colour. */
+fun onAccent(): Int = if (android.graphics.Color.luminance(ACCENT) > 0.2f) 0xFF000000.toInt() else -1
+
+/** The highlight colour, adjusted so it stays readable as text. */
+fun accentText(dark: Boolean): Int {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(ACCENT, hsv)
+    val light = android.graphics.Color.luminance(ACCENT)
+    if (dark && light < 0.2f) {
+        hsv[1] *= 0.5f
+        hsv[2] = 1f
+    }
+    if (!dark && light > 0.2f) hsv[2] *= 0.55f
+    return android.graphics.Color.HSVToColor(hsv)
+}
+
+fun restartApp(context: Context) {
+    val start = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+    start.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    context.startActivity(start)
+}
+
+private fun tintControls(view: View) {
+    val tint = android.content.res.ColorStateList.valueOf(accentText(view.context.isDark()))
+    if (view is android.widget.CompoundButton) view.buttonTintList = tint
+    if (view is android.widget.CheckedTextView) view.checkMarkTintList = tint
+    if (view is android.widget.EditText) view.backgroundTintList = tint
+    if (view is android.view.ViewGroup) for (i in 0 until view.childCount) tintControls(view.getChildAt(i))
+}
 
 fun Context.px(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -40,7 +79,7 @@ fun pill(context: Context, label: String, click: () -> Unit) = TextView(context)
     text = label
     textSize = 17f
     gravity = Gravity.CENTER
-    setTextColor(0xFF000000.toInt())
+    setTextColor(onAccent())
     background = context.rounded(ACCENT)
     setPadding(context.px(20), context.px(11), context.px(20), context.px(11))
     setOnClickListener { click() }
@@ -55,6 +94,7 @@ fun addCross(dialog: Dialog) {
         dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
         dialog.window?.let { w -> w.attributes = w.attributes.apply { blurBehindRadius = 48 } }
     }
+    decor.post { tintControls(decor) }
     decor.addView(TextView(context).apply {
         tag = "cross"
         text = "\u2715"
@@ -89,7 +129,7 @@ fun popup(context: Context, title: String, content: View, actions: List<Pair<Str
         addView(TextView(c).apply {
             text = title
             textSize = 24f
-            setTextColor(if (dark) ACCENT else 0xFF087F3E.toInt())
+            setTextColor(accentText(dark))
         })
         addView(panel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = c.px(16); bottomMargin = c.px(16) })
         addView(buttons)
@@ -186,7 +226,7 @@ fun glassBar(context: Context, selected: Int, items: List<Triple<Int, String, ()
             val image = context.getDrawable(icon)!!.mutate()
             image.setTint(ink)
             setCompoundDrawablesWithIntrinsicBounds(null, image, null, null)
-            background = if (i == selected) context.rounded(if (dark) 0x26FFFFFF else 0x14000000, 28) else null
+            background = if (i == selected) context.rounded(accent(0x45), 28) else null
             setPadding(0, context.px(7), 0, context.px(5))
             setOnClickListener { click() }
         }, LinearLayout.LayoutParams(context.px(84), -1))

@@ -165,11 +165,49 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         )
     }
 
+    private fun pickAccent() {
+        val activity = requireActivity()
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
+        fun use(color: Int) {
+            prefs.edit().putInt("pref_accent", color).commit()
+            com.daycue.app.activities.loadAccent(activity)
+            com.daycue.app.activities.restartApp(activity)
+        }
+        val preview = android.view.View(activity).apply {
+            setBackgroundColor(com.daycue.app.activities.ACCENT)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, (64 * resources.displayMetrics.density).toInt())
+        }
+        com.daycue.app.activities.popup(
+            activity,
+            "Highlight colour",
+            preview,
+            listOf<Pair<String, () -> Unit>>(
+                "Reset" to { use(com.daycue.app.activities.DEFAULT_ACCENT) },
+                "Choose" to {
+                    com.daycue.app.activities.showColorGrid(activity) { index ->
+                        use(
+                            if (index >= 0x1000000) index or (0xFF shl 24)
+                            else com.daycue.app.utils.StyledResources(activity).getPalette()[index]
+                        )
+                    }
+                }
+            )
+        )
+    }
+
     private fun addDayCueSettings() {
         val context = requireContext()
         listOf("databaseCategory", "pref_key_debug", "linksCategory", "devCategory").forEach {
             preferenceScreen.findPreference(it)?.isVisible = false
         }
+        preferenceScreen.addPreference(androidx.preference.Preference(context).apply {
+            title = "Highlight colour"
+            summary = "Buttons, selections and popups"
+            setOnPreferenceClickListener {
+                pickAccent()
+                true
+            }
+        })
         listOf(
             "Export CSV" to { exportFile.launch("daycue-backup.csv") },
             "Import CSV" to { importFile.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv")) },

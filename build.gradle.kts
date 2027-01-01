@@ -5,7 +5,3 @@ plugins {
     alias(libs.plugins.ktlint.plugin) apply false
     alias(libs.plugins.shadow) apply false
 }
-
-apply {
-    from("gradle/translators.gradle.kts")
-}

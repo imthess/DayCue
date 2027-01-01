@@ -46,6 +46,7 @@ class HabitsApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         context = this
+        com.daycue.app.activities.loadAccent(this)
         registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: android.app.Activity, state: android.os.Bundle?) {
                 val manager = (activity as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager ?: return

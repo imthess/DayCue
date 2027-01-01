@@ -91,6 +91,7 @@ constructor(
     }
 
     private fun applyFont() {
+        loadAccent(context)
         val style = when (androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getString("pref_font", "")) {
             "serif" -> R.style.Font_serif
             "mono" -> R.style.Font_mono

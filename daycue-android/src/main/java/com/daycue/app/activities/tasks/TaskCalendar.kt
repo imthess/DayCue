@@ -8,6 +8,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.daycue.app.HabitsApplication
 import com.daycue.app.activities.ACCENT
+import com.daycue.app.activities.accent
+import com.daycue.app.activities.onAccent
 import com.daycue.app.activities.darkContext
 import com.daycue.app.activities.isDark
 import com.daycue.app.activities.popup
@@ -75,13 +77,13 @@ fun monthCalendar(activity: Activity, selected: Long, marked: (Calendar) -> Bool
                 val on = same(date, picked)
                 val view = cell(date.get(Calendar.DAY_OF_MONTH).toString(), 14f)
                 if (date.get(Calendar.MONTH) != shown.get(Calendar.MONTH)) view.alpha = 0.3f
-                if (on) view.setTextColor(0xFF000000.toInt())
+                if (on) view.setTextColor(onAccent())
                 view.background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     if (on) {
                         setColor(ACCENT)
                     } else {
-                        if (same(date, today)) setColor(0x331EF27A)
+                        if (same(date, today)) setColor(accent(0x38))
                         if (marked(date)) setStroke(activity.px(2), ACCENT)
                     }
                 }

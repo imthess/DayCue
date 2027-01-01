@@ -25,9 +25,6 @@ plugins {
     alias(libs.plugins.mokkery)
 }
 
-tasks.compileLint {
-    dependsOn("updateTranslators")
-}
 
 /*
 Added on top of kotlinOptions to work around this issue:
@@ -51,8 +48,8 @@ android {
     }
 
     defaultConfig {
-        versionCode = 12
-        versionName = "0.0.12"
+        versionCode = 13
+        versionName = "0.0.13"
         minSdk = 28
         targetSdk = 36
         applicationId = "com.daycue.app"
