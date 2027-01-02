@@ -98,20 +98,6 @@
             android:orderInCategory="100"
             android:title="@string/action_settings"
             app:showAsAction="never"/>
-
-        <item
-            android:id="@+id/actionFAQ"
-            android:visible="false"
-            android:orderInCategory="100"
-            android:title="@string/help"
-            app:showAsAction="never"/>
-
-        <item
-            android:id="@+id/actionAbout"
-            android:visible="false"
-            android:orderInCategory="100"
-            android:title="@string/about"
-            app:showAsAction="never"/>
     </group>
 
 </menu>

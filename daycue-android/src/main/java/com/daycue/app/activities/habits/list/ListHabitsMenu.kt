@@ -77,7 +77,7 @@ class ListHabitsMenu(
         menu.setGroupVisible(R.id.actionItems, !isSearchActive)
         with(searchContainer.actionView as SearchView) {
             queryHint = activity.getString(R.string.search)
-            isIconified = false
+            isIconified = !isSearchActive
             setQuery(behavior.searchQuery, false)
             setOnQueryTextListener(object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(query: String) = false
@@ -87,10 +87,15 @@ class ListHabitsMenu(
                 }
             })
             setOnCloseListener {
-                isSearchActive = false
-                menu.setGroupVisible(R.id.actionItems, true)
-                activity.invalidateOptionsMenu()
+                com.daycue.app.activities.SearchGuard.close()
                 true
+            }
+            if (isSearchActive) {
+                com.daycue.app.activities.SearchGuard.attach(activity, this) {
+                    isSearchActive = false
+                    behavior.onSearchQueryChanged("")
+                    activity.invalidateOptionsMenu()
+                }
             }
         }
     }
@@ -126,16 +131,6 @@ class ListHabitsMenu(
 
             R.id.actionCreateHabit -> {
                 behavior.onCreateHabit()
-                return true
-            }
-
-            R.id.actionFAQ -> {
-                behavior.onViewFAQ()
-                return true
-            }
-
-            R.id.actionAbout -> {
-                behavior.onViewAbout()
                 return true
             }
 

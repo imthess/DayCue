@@ -100,7 +100,14 @@ class ListHabitsActivity : AppCompatActivity(), Preferences.Listener {
         setContentView(rootView)
     }
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(event)
+        com.daycue.app.activities.SearchGuard.touch(event)
+        return handled
+    }
+
     override fun onPause() {
+        com.daycue.app.activities.SearchGuard.close()
         midnightTimer.onPause()
         screen.onDetached()
         dismissCurrentDialog()

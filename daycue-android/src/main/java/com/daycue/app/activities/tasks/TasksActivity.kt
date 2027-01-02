@@ -16,6 +16,8 @@ import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.widget.SearchView
+import com.daycue.app.activities.SearchGuard
 import androidx.appcompat.app.AppCompatActivity
 import com.daycue.app.HabitsApplication
 import com.daycue.app.R
@@ -49,6 +51,8 @@ class TasksActivity : AppCompatActivity() {
     private var sort = "Date"
     private var month = false
     private var completed = false
+    private var searching = false
+    private var query = ""
     private var day = System.currentTimeMillis()
 
     override fun onCreate(state: Bundle?) {
@@ -61,7 +65,7 @@ class TasksActivity : AppCompatActivity() {
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (completed || month) showCompleted(false) else finish()
+                    if (searching) SearchGuard.close() else if (completed || month) showCompleted(false) else finish()
                 }
             }
         )
@@ -134,7 +138,60 @@ class TasksActivity : AppCompatActivity() {
         render()
     }
 
+    private fun matches(t: JSONObject) = query.isBlank() ||
+        listOf("title", "note", "subs", "list").any { t.optString(it).contains(query.trim(), ignoreCase = true) }
+
+    private fun openSearch() {
+        searching = true
+        month = false
+        invalidateOptionsMenu()
+        render()
+    }
+
+    private fun addSearchBar(menu: Menu) {
+        val view = SearchView(supportActionBar!!.themedContext)
+        menu.add(0, 7, 0, "Search").setActionView(view).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        view.queryHint = "Search tasks"
+        view.maxWidth = Int.MAX_VALUE
+        view.isIconified = false
+        view.setQuery(query, false)
+        view.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(text: String) = false
+            override fun onQueryTextChange(newText: String): Boolean {
+                query = newText
+                render()
+                return true
+            }
+        })
+        view.setOnCloseListener {
+            SearchGuard.close()
+            true
+        }
+        SearchGuard.attach(this, view) {
+            searching = false
+            query = ""
+            invalidateOptionsMenu()
+            render()
+        }
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(event)
+        SearchGuard.touch(event)
+        return handled
+    }
+
+    override fun onPause() {
+        SearchGuard.close()
+        super.onPause()
+    }
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        if (searching) {
+            addSearchBar(menu)
+            return true
+        }
+        menu.add(0, 6, 0, "Search")
         menu.add(0, 5, 0, "Today").setIcon(R.drawable.ic_today).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(0, 1, 0, "New task").setIcon(R.drawable.ic_action_add_dark).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(0, 2, 0, "Views").setIcon(R.drawable.ic_action_filter_dark).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
@@ -147,6 +204,7 @@ class TasksActivity : AppCompatActivity() {
         when (item.itemId) {
             1 -> edit(null)
             2 -> showDrawer()
+            6 -> openSearch()
             5 -> {
                 day = System.currentTimeMillis()
                 filter = "All"
@@ -184,7 +242,7 @@ class TasksActivity : AppCompatActivity() {
         content.addView(section(heading, listOf("DUE", "DONE")))
         content.addView(listBar())
         var shown = tasks.filter { !it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) }
-        shown = sorted(shown)
+        shown = sorted(shown.filter { matches(it) })
         if (month) {
             val dueDays = shown.map { midnight(it.getLong("due")) }.toSet()
             content.addView(
@@ -437,7 +495,7 @@ class TasksActivity : AppCompatActivity() {
     }
 
     private fun renderCompleted() {
-        val done = sorted(tasks.filter { it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) })
+        val done = sorted(tasks.filter { it.optBoolean("done") && (filter == "All" || it.getString("list") == filter) && matches(it) })
         content.addView(section("${done.size} completed \u00b7 by ${sort.lowercase()}").apply { setOnClickListener { pickSort() } })
         val format = SimpleDateFormat("EEE, d MMM yyyy, HH:mm", Locale.getDefault())
         done.forEach { t ->
